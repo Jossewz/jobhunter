@@ -189,7 +189,8 @@ async function handleCommand(message) {
       [
         '🎯 <b>Filtros activos</b>',
         `• Portales: <b>${escapeHtml(portals.join(', '))}</b>`,
-        '• Roles: Desarrollador, Dev Junior, Backend/Full-Stack, Auxiliar de Sistemas, Analista de Datos/Sistemas, BD/SQL, Soporte TI',
+        '• Roles: Desarrollo de Software, Bases de Datos y Análisis de Datos',
+        `• Experiencia: <b>Preferencia ≤ ${config.preferMaxExpYears} año</b> (sin experiencia, meses o 1 año)`,
         `• Ubicación: <b>${config.onlyCartagena ? 'Únicamente Cartagena de Indias' : 'Cartagena + Remoto Colombia'}</b>`,
         `• Antigüedad: <b>Preferencia &lt; ${config.preferUnderHours}h</b> (máximo ${config.maxAgeDays} días)`,
         `• Postulantes: <b>Preferencia ≤ ${config.maxApplicants}</b> (se omite si el portal no lo muestra)`,

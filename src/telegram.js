@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { config } from './config.js';
+import { parseExperienceYears } from './scrapers/details.js';
 
 function apiBase() {
   if (!config.telegramBotToken) {
@@ -143,7 +144,10 @@ export function formatJobCard(job, statusBanner = null) {
   }
 
   if (job.experience) {
-    lines.push(`🎓 Experiencia: <b>${escapeHtml(job.experience)}</b>`);
+    const expYears = parseExperienceYears(job.experience);
+    const expBadge =
+      expYears !== null && expYears <= config.preferMaxExpYears ? ' ✅' : '';
+    lines.push(`🎓 Experiencia: <b>${escapeHtml(job.experience)}</b>${expBadge}`);
   } else {
     lines.push('🎓 Experiencia: <i>No especificada</i>');
   }

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { evaluateJob, extractApplicantsCount, parsePublishedAgeHours } from './matcher.js';
-import { buildShortSummary, extractExperienceFromText } from './scrapers/details.js';
+import { buildShortSummary, extractExperienceFromText, parseExperienceYears } from './scrapers/details.js';
 
 // 1. Helpers unit checks
 assert.equal(parsePublishedAgeHours('Hace 4 horas'), 4);
@@ -14,6 +14,10 @@ assert.equal(extractExperienceFromText('Experiencia mínima de 6 meses en SQL'),
 assert.equal(extractExperienceFromText('Experiencia profesional mínima de 3 años'), '3 años de experiencia');
 assert.equal(extractExperienceFromText('Sin experiencia previa'), 'Sin experiencia');
 assert.equal(extractExperienceFromText('Conocimientos en Laravel y Docker'), null);
+assert.equal(parseExperienceYears('Sin experiencia'), 0);
+assert.equal(parseExperienceYears('6 meses de experiencia'), 0.5);
+assert.equal(parseExperienceYears('1 año de experiencia'), 1);
+assert.equal(parseExperienceYears('3 años de experiencia'), 3);
 const sumTest = buildShortSummary('Descripción de la oferta: Buscamos desarrollador backend. Trabajará con Laravel y PostgreSQL en Cartagena.', 90);
 assert.ok(sumTest && sumTest.startsWith('Buscamos desarrollador backend.') && sumTest.length <= 90);
 const abbrTest = buildShortSummary('¡ÚNETE A NUESTRO EQUIPO! FLOW GROUP S.A.S. busca auxiliar de sistemas en Cartagena.', 120);

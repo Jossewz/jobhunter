@@ -61,6 +61,24 @@ export function extractExperienceFromText(text) {
 }
 
 /**
+ * Converts extracted experience label into minimum numeric years (e.g. 0, 0.5, 1, 3) or null.
+ */
+export function parseExperienceYears(expText) {
+  const norm = normalizeText(expText);
+  if (!norm) return null;
+  if (norm.includes('sin experiencia') || norm.includes('no requiere')) return 0;
+  if (norm.includes('menos de 1 ano') || norm.includes('menos de un ano')) return 0.5;
+
+  let m = norm.match(/(\d+)\s*(?:a|-|y)?\s*\d*\s*(?:meses|mes)/);
+  if (m) return Math.round((Number.parseInt(m[1], 10) / 12) * 100) / 100;
+
+  m = norm.match(/(\d+)\s*(?:a|-|y)?\s*\d*\s*(?:anos|ano)/);
+  if (m) return Number.parseInt(m[1], 10);
+
+  return null;
+}
+
+/**
  * Builds a concise 1-2 sentence summary up to maxLen characters.
  */
 export function buildShortSummary(rawText, maxLen = 280) {
