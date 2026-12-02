@@ -11,6 +11,7 @@
     "login": "node --no-warnings src/cli-login.js",
     "login-elempleo": "node --no-warnings src/cli-login-elempleo.js",
     "login-magneto": "node --no-warnings src/cli-login-magneto.js",
+    "login-spe": "node --no-warnings src/cli-login-spe.js",
     "test-matcher": "node --no-warnings src/test-matcher.js"
   },
   "dependencies": {

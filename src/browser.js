@@ -12,6 +12,7 @@ const PORTAL_COOKIE_DOMAINS = [
   'indeed.com',
   'magneto365.com',
   'mitrabajo.co',
+  'serviciodeempleo.gov.co',
 ];
 
 function isPortalCookie(cookie) {
@@ -44,7 +45,10 @@ export async function saveSessionCookies(context) {
   const sessionCookies = all.filter(
     (c) =>
       isPortalCookie(c) &&
-      (c.expires === -1 || c.name === '.ELEMPLEO' || c.name === 'access_token'),
+      (c.expires === -1 ||
+        c.name === '.ELEMPLEO' ||
+        c.name === 'access_token' ||
+        c.name === '.ASPXAUTH'),
   );
   if (sessionCookies.length === 0) return 0;
 
