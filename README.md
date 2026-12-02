@@ -1,6 +1,6 @@
 # Job Hunter Bot (Telegram + Playwright)
 
-Bot privado de **Telegram** en dos pasos (*human-in-the-loop*) que busca vacantes en **Computrabajo**, **ElEmpleo** e **Indeed**, extrae la **experiencia requerida** y un **resumen corto**, y solo postula cuando tú tocas **`✅ Postular`** desde el chat.
+Bot privado de **Telegram** en dos pasos (*human-in-the-loop*) que busca vacantes en **Computrabajo**, **ElEmpleo**, **Magneto365**, **MiTrabajo.co** e **Indeed**, extrae la **experiencia requerida** y un **resumen corto**, y solo postula cuando tú tocas **`✅ Postular`** desde el chat.
 
 > Para la guía completa paso a paso (con capturas conceptuales, personalización y solución de problemas), abre [Documentacion_Job_Hunter_Bot.pdf](./Documentacion_Job_Hunter_Bot.pdf).
 
@@ -48,12 +48,13 @@ Edita `.env` con las rutas de tu navegador (`BRAVE_PATH`), una carpeta dedicada 
 
 ### 3. Guardar sesiones en los portales
 
-1. Ejecuta `npm run login`, inicia sesión en **Computrabajo** e **Indeed** (si usas Brave, desactiva Shields en esos sitios si bloquea botones) y **cierra la ventana al terminar**.
-2. Para **ElEmpleo** (usa cookie temporal de sesión), ejecuta:
+1. Ejecuta `npm run login`, inicia sesión en **Computrabajo**, **MiTrabajo.co** e **Indeed** (si usas Brave, desactiva Shields en esos sitios si bloquea botones) y **cierra la ventana al terminar**.
+2. **ElEmpleo** y **Magneto365** usan cookies temporales de sesión que el navegador borra al cerrarse; para guardarlas de forma persistente ejecuta una vez cada comando:
    ```bash
    npm run login-elempleo
+   npm run login-magneto
    ```
-   Inicia sesión, espera el aviso **`✅ ¡Sesión de ElEmpleo guardada en data/session-cookies.json!`** y cierra esa ventana.
+   En cada ventana inicia sesión, espera el aviso **`✅ ¡Sesión de ... guardada en data/session-cookies.json!`** y luego ciérrala.
 
 > **Importante:** mantén siempre cerrada la ventana de login cuando el bot esté corriendo para no bloquear el perfil.
 
