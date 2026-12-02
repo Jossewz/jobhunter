@@ -267,9 +267,33 @@ const SENIOR_KEYWORDS = [
   'staff',
   'principal',
   'lead',
+  'tech lead',
+  'team lead',
+  'lider tecnico',
   'arquitecto',
   'architect',
+  'head of',
+  'cto',
 ];
+
+const SENIOR_LEVEL_META = ['senior', 'expert', 'staff', 'principal', 'lead', 'director', 'manager'];
+
+function isSeniorRole(titleNorm, seniorityNorm) {
+  if (seniorityNorm) {
+    const cleanSen = seniorityNorm.replace(/\bsemi[\s-]*senior\b/g, '').trim();
+    if (SENIOR_LEVEL_META.some((kw) => hasKeyword(cleanSen, kw))) {
+      return `Rol senior (${seniorityNorm})`;
+    }
+  }
+
+  // Strip "semi senior" / "semi-senior" before checking standalone "senior"
+  const titleWithoutSemi = titleNorm.replace(/\bsemi[\s-]*senior\b/g, ' ').replace(/\s+/g, ' ').trim();
+  const matched = SENIOR_KEYWORDS.find((kw) => hasKeyword(titleWithoutSemi, kw));
+  if (matched) {
+    return `Rol senior (${matched})`;
+  }
+  return null;
+}
 
 const REMOTE_INDICATORS = [
   'remoto',
@@ -386,6 +410,20 @@ export function evaluateJob(job, minScore = config.minMatchScore) {
     };
   }
 
+  // 1b. Seniority check (discard Senior / Lead / Staff / Principal / Architect roles)
+  const seniorityNorm = normalizeText(job.seniority || '');
+  const seniorRejectReason = isSeniorRole(titleNorm, seniorityNorm);
+  if (seniorRejectReason) {
+    return {
+      accepted: false,
+      score: 0,
+      matchedKeywords: [],
+      ageHours: null,
+      applicantsCount: null,
+      rejectReason: seniorRejectReason,
+    };
+  }
+
   // 2. Location check
   const locResult = validateLocation(job, titleNorm, locNorm, modNorm, snippetNorm);
   if (!locResult.ok) {
@@ -482,14 +520,8 @@ export function evaluateJob(job, minScore = config.minMatchScore) {
     }
   }
 
-  let seniorHit = false;
-  for (const kw of SENIOR_KEYWORDS) {
-    if (hasKeyword(titleNorm, kw)) {
-      if (!seniorHit) {
-        score -= 15;
-        seniorHit = true;
-      }
-    }
+  if (/\bsemi[\s-]*senior\b|\bssr\b/.test(titleNorm) || /\bsemi[\s-]*senior\b/.test(seniorityNorm)) {
+    score -= 10;
   }
 
   // Only add freshness/applicant bonuses when there is actual role/stack relevance

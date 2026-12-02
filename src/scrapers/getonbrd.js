@@ -104,7 +104,7 @@ export async function scrapeGetonbrd() {
   const maxAgeHours = config.maxAgeDays * 24;
 
   for (const query of queries) {
-    const url = `${apiUrl}?query=${encodeURIComponent(query)}&per_page=20&page=1&expand=${encodeURIComponent('["company"]')}`;
+    const url = `${apiUrl}?query=${encodeURIComponent(query)}&per_page=20&page=1&expand=${encodeURIComponent('["company","seniority"]')}`;
     try {
       const res = await fetch(url, { headers: HEADERS, signal: AbortSignal.timeout(15000) });
       if (!res.ok) {
@@ -134,6 +134,7 @@ export async function scrapeGetonbrd() {
         const company =
           attrs.company?.data?.attributes?.name ||
           'Empresa en Get on Board';
+        const seniority = String(attrs.seniority?.data?.attributes?.name || '').trim();
         const cities = toStringList(attrs.location_cities).join(', ');
         const location = cities || (attrs.remote ? 'Remoto (Colombia / LATAM)' : 'Colombia');
         const modality = attrs.remote ? 'Remoto' : (attrs.modality || 'Presencial / híbrido');
@@ -163,6 +164,7 @@ export async function scrapeGetonbrd() {
           experience,
           applicantsCount,
           url: publicUrl,
+          seniority,
           searchScope: 'remoto',
           allowRemoteInCartagenaMode: true,
           snippet: combinedDesc.slice(0, 600),

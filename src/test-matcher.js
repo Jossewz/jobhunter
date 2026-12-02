@@ -141,6 +141,50 @@ const cases = [
     },
     expectAccepted: false,
   },
+  {
+    name: 'Rechaza roles Senior / Lead por título',
+    job: {
+      portal: 'getonbrd',
+      title: 'Senior Software Engineer',
+      location: 'Remoto (Colombia / LATAM)',
+      modality: 'Remoto',
+      publishedText: 'Hace 4 horas',
+      snippet: 'Node.js, React, PostgreSQL',
+      allowRemoteInCartagenaMode: true,
+      searchScope: 'remoto',
+    },
+    expectAccepted: false,
+  },
+  {
+    name: 'Rechaza rol Senior por metadato de seniority aunque el título no diga Senior',
+    job: {
+      portal: 'getonbrd',
+      title: 'Desarrollador Back-end',
+      seniority: 'Senior',
+      location: 'Remoto (Colombia / LATAM)',
+      modality: 'Remoto',
+      publishedText: 'Hace 5 horas',
+      snippet: 'Java, Spring Boot, SQL',
+      allowRemoteInCartagenaMode: true,
+      searchScope: 'remoto',
+    },
+    expectAccepted: false,
+  },
+  {
+    name: 'Acepta Desarrollador Semi Senior en Get on Board (no es Senior)',
+    job: {
+      portal: 'getonbrd',
+      title: 'Desarrollador Semi Senior Full-Stack',
+      seniority: 'Semi Senior',
+      location: 'Remoto (Colombia / LATAM)',
+      modality: 'Remoto',
+      publishedText: 'Hace 6 horas',
+      snippet: 'React, Node.js, PostgreSQL',
+      allowRemoteInCartagenaMode: true,
+      searchScope: 'remoto',
+    },
+    expectAccepted: true,
+  },
 ];
 
 let passed = 0;
