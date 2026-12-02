@@ -108,6 +108,8 @@ const PORTAL_LABELS = {
   magneto: 'Magneto',
   mitrabajo: 'MiTrabajo.co',
   spe: 'SPE / Comfenalco',
+  getonbrd: 'Get on Board',
+  talent: 'Talent.com',
 };
 
 export function formatJobCard(job, statusBanner = null) {

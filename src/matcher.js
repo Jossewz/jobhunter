@@ -310,7 +310,7 @@ function validateLocation(job, titleNorm, locNorm, modNorm, snippetNorm) {
   const isCartagena = locNorm.includes('cartagena') || titleNorm.includes('cartagena');
   const mentionsOtherCityInLoc = OTHER_CITIES.some((city) => locNorm.includes(city));
 
-  if (config.onlyCartagena) {
+  if (config.onlyCartagena && !job.allowRemoteInCartagenaMode) {
     if (mentionsOtherCityInLoc && !isCartagena) {
       return { ok: false, reason: `Fuera de Cartagena de Indias (${job.location})` };
     }

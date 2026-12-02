@@ -62,6 +62,8 @@ export const config = {
   enableMagneto: parseBool(process.env.ENABLE_MAGNETO, true),
   enableMitrabajo: parseBool(process.env.ENABLE_MITRABAJO, true),
   enableSpe: parseBool(process.env.ENABLE_SPE, true),
+  enableGetonbrd: parseBool(process.env.ENABLE_GETONBRD, true),
+  enableTalent: parseBool(process.env.ENABLE_TALENT, true),
   headlessBrowser: parseBool(process.env.HEADLESS_BROWSER, false),
 };
 
@@ -130,6 +132,29 @@ export const SEARCH_DEFINITIONS = {
       { q: 'sistemas', pages: 2 },
       { q: 'datos', pages: 2 },
       { q: 'programador', pages: 2 },
+    ],
+  },
+  getonbrd: {
+    apiUrl: 'https://www.getonbrd.com/api/v0/search/jobs',
+    queries: [
+      'desarrollador',
+      'laravel',
+      'java',
+      'backend',
+      'sql',
+      'datos',
+      'react',
+    ],
+  },
+  talent: {
+    baseUrl: 'https://co.talent.com',
+    location: 'Cartagena',
+    queries: [
+      'desarrollador',
+      'desarrollo de software',
+      'base de datos',
+      'analista de datos',
+      'auxiliar de sistemas',
     ],
   },
 };

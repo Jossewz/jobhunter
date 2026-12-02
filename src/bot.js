@@ -184,6 +184,8 @@ async function handleCommand(message) {
       config.enableMagneto ? 'Magneto' : null,
       config.enableMitrabajo ? 'MiTrabajo.co' : null,
       config.enableSpe ? 'SPE / Comfenalco' : null,
+      config.enableGetonbrd ? 'Get on Board (Remoto Tech)' : null,
+      config.enableTalent ? 'Talent.com' : null,
       config.enableIndeed ? 'Indeed' : null,
     ].filter(Boolean);
     await sendMessage(

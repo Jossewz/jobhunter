@@ -684,6 +684,17 @@ export async function applyToJob(job) {
       if (job.portal === 'spe') {
         return await handleSpe(page, job);
       }
+      if (job.portal === 'getonbrd' || job.portal === 'talent') {
+        const screenshotPath = await takeShot(page, job.id);
+        return {
+          status: 'manual_required',
+          message:
+            job.portal === 'getonbrd'
+              ? 'Get on Board suele pedir respuestas o postulación desde su formulario. Ábrela con el enlace.'
+              : 'Talent.com redirige al portal original de la empresa. Ábrela manualmente con el enlace.',
+          screenshotPath,
+        };
+      }
 
       const screenshotPath = await takeShot(page, job.id);
       return {

@@ -326,7 +326,12 @@ export async function enrichJobDetails(job) {
     if (job.portal === 'magneto') {
       return await fetchMagnetoDetails(job);
     }
-    if (job.portal === 'mitrabajo' || job.portal === 'spe') {
+    if (
+      job.portal === 'mitrabajo' ||
+      job.portal === 'spe' ||
+      job.portal === 'getonbrd' ||
+      job.portal === 'talent'
+    ) {
       const raw = job.snippet || job.summary || '';
       return {
         summary: job.summary || buildShortSummary(raw),
