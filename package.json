@@ -10,6 +10,7 @@
     "test-search": "node --no-warnings src/cli-search.js --dry-run",
     "login": "node --no-warnings src/cli-login.js",
     "login-elempleo": "node --no-warnings src/cli-login-elempleo.js",
+    "login-magneto": "node --no-warnings src/cli-login-magneto.js",
     "test-matcher": "node --no-warnings src/test-matcher.js"
   },
   "dependencies": {

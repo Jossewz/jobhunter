@@ -6,7 +6,13 @@ import { DATA_DIR, config } from './config.js';
 let browserQueue = Promise.resolve();
 
 export const SESSION_COOKIES_PATH = path.join(DATA_DIR, 'session-cookies.json');
-const PORTAL_COOKIE_DOMAINS = ['elempleo.com', 'computrabajo.com', 'indeed.com'];
+const PORTAL_COOKIE_DOMAINS = [
+  'elempleo.com',
+  'computrabajo.com',
+  'indeed.com',
+  'magneto365.com',
+  'mitrabajo.co',
+];
 
 function isPortalCookie(cookie) {
   const domain = String(cookie?.domain || '').toLowerCase().replace(/^\./, '');
@@ -36,7 +42,9 @@ export function ensurePersistSessionCookies(profileDir) {
 export async function saveSessionCookies(context) {
   const all = await context.cookies();
   const sessionCookies = all.filter(
-    (c) => isPortalCookie(c) && (c.expires === -1 || c.name === '.ELEMPLEO'),
+    (c) =>
+      isPortalCookie(c) &&
+      (c.expires === -1 || c.name === '.ELEMPLEO' || c.name === 'access_token'),
   );
   if (sessionCookies.length === 0) return 0;
 
