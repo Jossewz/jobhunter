@@ -645,6 +645,108 @@ async function handleSpe(page, job) {
   };
 }
 
+async function handleGetonbrd(page, job) {
+  const body = await getBodyLower(page);
+
+  if (
+    body.includes('ya postulaste') ||
+    body.includes('already applied') ||
+    body.includes('postulación enviada') ||
+    body.includes('application sent')
+  ) {
+    const screenshotPath = await takeShot(page, job.id);
+    return { status: 'already_applied', message: 'Ya te habías postulado en Get on Board.', screenshotPath };
+  }
+
+  const applyBtn = await findFirstVisible(page, [
+    'a:has-text("Postular")',
+    'button:has-text("Postular")',
+    'a:has-text("Apply")',
+    'button:has-text("Apply")',
+    '[data-test="apply-button"]',
+  ]);
+
+  if (!applyBtn) {
+    const screenshotPath = await takeShot(page, job.id);
+    return {
+      status: 'manual_required',
+      message: 'No encontré el botón de postular en Get on Board. Ábrela manualmente desde el enlace.',
+      screenshotPath,
+    };
+  }
+
+  await applyBtn.click({ timeout: 10000 }).catch(() => {});
+  await page.waitForTimeout(3000);
+
+  const afterChallenge = await detectHumanChallenge(page);
+  const screenshotPath = await takeShot(page, job.id);
+
+  if (afterChallenge.blocked) {
+    return {
+      status: 'manual_required',
+      message: `${afterChallenge.reason}. Completa la postulación manualmente desde el enlace.`,
+      screenshotPath,
+    };
+  }
+
+  const currentUrl = page.url().toLowerCase();
+  const afterBody = await getBodyLower(page);
+
+  if (
+    currentUrl.includes('/login') ||
+    currentUrl.includes('/sign_in') ||
+    afterBody.includes('inicia sesión') ||
+    afterBody.includes('sign in')
+  ) {
+    return {
+      status: 'manual_required',
+      message: 'Sesión no iniciada en Get on Board. Ejecuta "npm run login-getonbrd" para guardar tu sesión.',
+      screenshotPath,
+    };
+  }
+
+  if (await hasScreeningQuestions(page)) {
+    return {
+      status: 'manual_required',
+      message: 'Get on Board pide responder preguntas de la empresa. Complétalas manualmente desde el enlace.',
+      screenshotPath,
+    };
+  }
+
+  const confirmBtn = await findFirstVisible(page, [
+    'button[type="submit"]:has-text("Postular")',
+    'button[type="submit"]:has-text("Enviar")',
+    'button[type="submit"]:has-text("Apply")',
+    'input[type="submit"][value*="Postular" i]',
+  ]);
+
+  if (confirmBtn) {
+    await confirmBtn.click({ timeout: 10000 }).catch(() => {});
+    await page.waitForTimeout(3000);
+    const finalShot = await takeShot(page, job.id);
+    const finalBody = await getBodyLower(page);
+    if (
+      finalBody.includes('postulación enviada') ||
+      finalBody.includes('ya postulaste') ||
+      finalBody.includes('application sent') ||
+      finalBody.includes('already applied')
+    ) {
+      return { status: 'applied', message: 'Postulación enviada en Get on Board.', screenshotPath: finalShot };
+    }
+    return {
+      status: 'manual_required',
+      message: 'Get on Board requiere completar o confirmar la postulación manualmente desde el enlace.',
+      screenshotPath: finalShot,
+    };
+  }
+
+  return {
+    status: 'manual_required',
+    message: 'Get on Board requiere completar la postulación manualmente desde el enlace.',
+    screenshotPath,
+  };
+}
+
 /**
  * Attempts a two-step approved application for a single job using the isolated Brave profile.
  * Never fabricates screening answers or bypasses CAPTCHAs.
@@ -684,14 +786,14 @@ export async function applyToJob(job) {
       if (job.portal === 'spe') {
         return await handleSpe(page, job);
       }
-      if (job.portal === 'getonbrd' || job.portal === 'talent') {
+      if (job.portal === 'getonbrd') {
+        return await handleGetonbrd(page, job);
+      }
+      if (job.portal === 'talent') {
         const screenshotPath = await takeShot(page, job.id);
         return {
           status: 'manual_required',
-          message:
-            job.portal === 'getonbrd'
-              ? 'Get on Board suele pedir respuestas o postulación desde su formulario. Ábrela con el enlace.'
-              : 'Talent.com redirige al portal original de la empresa. Ábrela manualmente con el enlace.',
+          message: 'Talent.com redirige al portal original de la empresa. Ábrela manualmente con el enlace.',
           screenshotPath,
         };
       }

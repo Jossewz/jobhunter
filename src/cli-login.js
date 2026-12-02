@@ -13,6 +13,8 @@ const urls = [
   'https://mitrabajo.co/signin',
   'https://personas.serviciodeempleo.gov.co/',
   'https://secure.indeed.com/auth',
+  'https://www.getonbrd.com/webpros/login',
+  'https://co.talent.com/',
 ];
 
 console.log('====================================================');

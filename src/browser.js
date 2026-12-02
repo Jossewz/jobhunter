@@ -13,6 +13,8 @@ const PORTAL_COOKIE_DOMAINS = [
   'magneto365.com',
   'mitrabajo.co',
   'serviciodeempleo.gov.co',
+  'getonbrd.com',
+  'talent.com',
 ];
 
 function isPortalCookie(cookie) {
@@ -48,7 +50,8 @@ export async function saveSessionCookies(context) {
       (c.expires === -1 ||
         c.name === '.ELEMPLEO' ||
         c.name === 'access_token' ||
-        c.name === '.ASPXAUTH'),
+        c.name === '.ASPXAUTH' ||
+        c.name === '_getonbrd_session'),
   );
   if (sessionCookies.length === 0) return 0;
 
