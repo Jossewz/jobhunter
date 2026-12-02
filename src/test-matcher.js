@@ -185,6 +185,19 @@ const cases = [
     },
     expectAccepted: true,
   },
+  {
+    name: 'Acepta Líder Técnico en Cartagena (solo se descarta si pide > 2 años de experiencia)',
+    job: {
+      portal: 'computrabajo',
+      title: 'Líder Técnico de Desarrollo',
+      location: 'Cartagena de Indias, Bolívar',
+      modality: 'Presencial',
+      publishedText: 'Hace 5 horas',
+      snippet: 'Laravel, SQL, 1 año de experiencia',
+      searchScope: 'cartagena',
+    },
+    expectAccepted: true,
+  },
 ];
 
 let passed = 0;

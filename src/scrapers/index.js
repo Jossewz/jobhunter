@@ -129,6 +129,14 @@ export async function runSearch({ dryRun = false } = {}) {
       rejectedReasons[reason] = (rejectedReasons[reason] || 0) + 1;
       return false;
     }
+    const isLeadTitle = /\b(lider\s+tecnico|tech\s+lead|team\s+lead|lead)\b/i.test(
+      String(m.title || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+    );
+    if (isLeadTitle && m.expYears !== null && m.expYears > 2) {
+      const reason = `Líder Técnico con mucha experiencia (${m.experience})`;
+      rejectedReasons[reason] = (rejectedReasons[reason] || 0) + 1;
+      return false;
+    }
     return true;
   });
 

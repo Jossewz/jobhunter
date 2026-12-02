@@ -215,6 +215,8 @@ const ROLE_KEYWORDS = [
   'qa',
   'tester',
   'automatizacion de pruebas',
+  'lider tecnico',
+  'tech lead',
 ];
 
 const STACK_KEYWORDS = [
@@ -266,17 +268,13 @@ const SENIOR_KEYWORDS = [
   'sr',
   'staff',
   'principal',
-  'lead',
-  'tech lead',
-  'team lead',
-  'lider tecnico',
   'arquitecto',
   'architect',
   'head of',
   'cto',
 ];
 
-const SENIOR_LEVEL_META = ['senior', 'expert', 'staff', 'principal', 'lead', 'director', 'manager'];
+const SENIOR_LEVEL_META = ['senior', 'expert', 'staff', 'principal', 'director', 'manager'];
 
 function isSeniorRole(titleNorm, seniorityNorm) {
   if (seniorityNorm) {
