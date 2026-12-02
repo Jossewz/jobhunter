@@ -183,6 +183,48 @@ async function fetchElempleoDetails(job) {
   return { summary, experience, applicantsCount };
 }
 
+async function fetchMagnetoDetails(job) {
+  const res = await fetch(job.url, { headers: HEADERS, signal: AbortSignal.timeout(12000) });
+  if (!res.ok) return { summary: null, experience: null, applicantsCount: job.applicantsCount ?? null };
+
+  const html = await res.text();
+  const $ = cheerio.load(html);
+
+  let descText = '';
+  let experience = null;
+
+  $('script[type="application/ld+json"]').each((_, el) => {
+    if (descText) return;
+    try {
+      const parsed = JSON.parse($(el).text() || '{}');
+      const items = Array.isArray(parsed) ? parsed : [parsed];
+      const jp = items.find((item) => item?.['@type'] === 'JobPosting');
+      if (jp) {
+        if (jp.description) {
+          descText = cleanText(cheerio.load(String(jp.description))('body').text());
+        }
+        if (jp.experienceRequirements) {
+          const expRaw =
+            typeof jp.experienceRequirements === 'string'
+              ? jp.experienceRequirements
+              : JSON.stringify(jp.experienceRequirements);
+          experience = extractExperienceFromText(expRaw);
+        }
+      }
+    } catch {
+      // Ignore malformed LD+JSON
+    }
+  });
+
+  if (!experience && descText) {
+    experience = extractExperienceFromText(descText);
+  }
+  const summary = buildShortSummary(descText);
+  const applicantsCount = job.applicantsCount ?? extractApplicantsCount(descText);
+
+  return { summary, experience, applicantsCount };
+}
+
 /**
  * Fetches and extracts summary + experience for an accepted job without throwing.
  */
@@ -193,6 +235,16 @@ export async function enrichJobDetails(job) {
     }
     if (job.portal === 'elempleo') {
       return await fetchElempleoDetails(job);
+    }
+    if (job.portal === 'magneto') {
+      return await fetchMagnetoDetails(job);
+    }
+    if (job.portal === 'mitrabajo') {
+      return {
+        summary: job.summary || buildShortSummary(job.snippet || ''),
+        experience: job.experience || extractExperienceFromText(job.snippet || ''),
+        applicantsCount: job.applicantsCount ?? null,
+      };
     }
     if (job.portal === 'indeed') {
       const snippet = cleanText(job.snippet || '');

@@ -417,6 +417,171 @@ async function handleIndeed(page, job) {
   };
 }
 
+async function handleMagneto(page, job) {
+  const initialBody = await getBodyLower(page);
+  if (
+    initialBody.includes('ya aplicaste') ||
+    initialBody.includes('ya te postulaste') ||
+    initialBody.includes('aplicación exitosa') ||
+    initialBody.includes('postulación exitosa')
+  ) {
+    const screenshotPath = await takeShot(page, job.id);
+    return { status: 'applied', message: 'Ya figurabas postulado en Magneto.', screenshotPath };
+  }
+
+  const applyBtn = await findFirstVisible(page, [
+    'button[class*="magneto-apply"]',
+    'button[class*="applyButton_apply-btn"]',
+    'button:has-text("Aplicar")',
+    'a:has-text("Aplicar")',
+    'button:has-text("Postularme")',
+  ]);
+
+  if (!applyBtn) {
+    const screenshotPath = await takeShot(page, job.id);
+    return {
+      status: 'manual_required',
+      message: 'No se encontró botón de postulación directa en Magneto.',
+      screenshotPath,
+    };
+  }
+
+  await applyBtn.click();
+  await page.waitForTimeout(2500);
+
+  const challenge = await detectHumanChallenge(page);
+  if (challenge.blocked) {
+    const screenshotPath = await takeShot(page, job.id);
+    return { status: 'manual_required', message: `${challenge.reason}.`, screenshotPath };
+  }
+
+  const currentUrl = page.url().toLowerCase();
+  const afterBody = await getBodyLower(page);
+
+  if (
+    currentUrl.includes('iniciar-sesion') ||
+    currentUrl.includes('sign-in') ||
+    currentUrl.includes('login') ||
+    afterBody.includes('inicia sesión para aplicar') ||
+    afterBody.includes('ingresa a tu cuenta')
+  ) {
+    const screenshotPath = await takeShot(page, job.id);
+    return {
+      status: 'manual_required',
+      message: 'Sesión no iniciada en Magneto. Ejecuta "npm run login" e inicia sesión.',
+      screenshotPath,
+    };
+  }
+
+  if (!currentUrl.includes('magneto365.com')) {
+    const screenshotPath = await takeShot(page, job.id);
+    return {
+      status: 'manual_required',
+      message: 'La vacante de Magneto redirigió a un portal externo.',
+      screenshotPath,
+    };
+  }
+
+  if (
+    afterBody.includes('ya aplicaste') ||
+    afterBody.includes('aplicación enviada') ||
+    afterBody.includes('aplicación exitosa') ||
+    afterBody.includes('postulación exitosa') ||
+    afterBody.includes('te has postulado')
+  ) {
+    const screenshotPath = await takeShot(page, job.id);
+    return { status: 'applied', message: 'Postulación enviada en Magneto.', screenshotPath };
+  }
+
+  if (await hasScreeningQuestions(page)) {
+    const screenshotPath = await takeShot(page, job.id);
+    return {
+      status: 'manual_required',
+      message: 'Magneto solicita preguntas filtro del empleador. Complétala manualmente.',
+      screenshotPath,
+    };
+  }
+
+  const screenshotPath = await takeShot(page, job.id);
+  return {
+    status: 'manual_required',
+    message: 'Magneto requiere confirmación o pasos adicionales manuales.',
+    screenshotPath,
+  };
+}
+
+async function handleMitrabajo(page, job) {
+  await page.waitForTimeout(1500);
+  const initialBody = await getBodyLower(page);
+  if (
+    initialBody.includes('ya aplicaste') ||
+    initialBody.includes('ya te postulaste') ||
+    initialBody.includes('postulación exitosa')
+  ) {
+    const screenshotPath = await takeShot(page, job.id);
+    return { status: 'applied', message: 'Ya figurabas postulado en MiTrabajo.co.', screenshotPath };
+  }
+
+  const applyBtn = await findFirstVisible(page, [
+    'button:has-text("Postularme")',
+    'button:has-text("Aplicar")',
+    'a:has-text("Postularme")',
+    'a:has-text("Aplicar")',
+  ]);
+
+  if (!applyBtn) {
+    const screenshotPath = await takeShot(page, job.id);
+    return {
+      status: 'manual_required',
+      message: 'No se encontró botón de postulación directa en MiTrabajo.co.',
+      screenshotPath,
+    };
+  }
+
+  await applyBtn.click();
+  await page.waitForTimeout(2500);
+
+  const challenge = await detectHumanChallenge(page);
+  if (challenge.blocked) {
+    const screenshotPath = await takeShot(page, job.id);
+    return { status: 'manual_required', message: `${challenge.reason}.`, screenshotPath };
+  }
+
+  const currentUrl = page.url().toLowerCase();
+  const afterBody = await getBodyLower(page);
+
+  if (
+    currentUrl.includes('/signin') ||
+    currentUrl.includes('/login') ||
+    afterBody.includes('iniciar sesión') ||
+    afterBody.includes('ingresa tu contraseña')
+  ) {
+    const screenshotPath = await takeShot(page, job.id);
+    return {
+      status: 'manual_required',
+      message: 'Sesión no iniciada en MiTrabajo.co. Ejecuta "npm run login" e inicia sesión.',
+      screenshotPath,
+    };
+  }
+
+  if (
+    afterBody.includes('ya aplicaste') ||
+    afterBody.includes('postulación exitosa') ||
+    afterBody.includes('te has postulado') ||
+    afterBody.includes('aplicación enviada')
+  ) {
+    const screenshotPath = await takeShot(page, job.id);
+    return { status: 'applied', message: 'Postulación enviada en MiTrabajo.co.', screenshotPath };
+  }
+
+  const screenshotPath = await takeShot(page, job.id);
+  return {
+    status: 'manual_required',
+    message: 'MiTrabajo.co requiere confirmación o pasos adicionales manuales.',
+    screenshotPath,
+  };
+}
+
 /**
  * Attempts a two-step approved application for a single job using the isolated Brave profile.
  * Never fabricates screening answers or bypasses CAPTCHAs.
@@ -446,6 +611,12 @@ export async function applyToJob(job) {
       }
       if (job.portal === 'indeed') {
         return await handleIndeed(page, job);
+      }
+      if (job.portal === 'magneto') {
+        return await handleMagneto(page, job);
+      }
+      if (job.portal === 'mitrabajo') {
+        return await handleMitrabajo(page, job);
       }
 
       const screenshotPath = await takeShot(page, job.id);

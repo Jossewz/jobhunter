@@ -163,7 +163,7 @@ async function handleCommand(message) {
       chatId,
       [
         '🤖 <b>Job Hunter Bot — Comandos</b>',
-        '• /buscar — Buscar ofertas ahora en Computrabajo, ElEmpleo e Indeed',
+        '• /buscar — Buscar ofertas ahora en Computrabajo, ElEmpleo, Magneto, MiTrabajo.co e Indeed',
         '• /pendientes — Mostrar ofertas guardadas pendientes de decisión',
         '• /indeed — Abrir búsquedas rápidas de Indeed Cartagena (< 24h y 3 días)',
         '• /estado — Ver estadísticas y última corrida',
@@ -180,6 +180,8 @@ async function handleCommand(message) {
     const portals = [
       config.enableComputrabajo ? 'Computrabajo' : null,
       config.enableElempleo ? 'ElEmpleo' : null,
+      config.enableMagneto ? 'Magneto' : null,
+      config.enableMitrabajo ? 'MiTrabajo.co' : null,
       config.enableIndeed ? 'Indeed' : null,
     ].filter(Boolean);
     await sendMessage(

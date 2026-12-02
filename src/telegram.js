@@ -104,6 +104,8 @@ const PORTAL_LABELS = {
   computrabajo: 'Computrabajo',
   elempleo: 'ElEmpleo',
   indeed: 'Indeed',
+  magneto: 'Magneto',
+  mitrabajo: 'MiTrabajo.co',
 };
 
 export function formatJobCard(job, statusBanner = null) {

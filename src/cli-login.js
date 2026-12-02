@@ -9,6 +9,8 @@ ensurePersistSessionCookies(config.braveProfileDir);
 const urls = [
   'https://candidato.co.computrabajo.com/acceso/',
   'https://www.elempleo.com/co/login',
+  'https://www.magneto365.com/co/iniciar-sesion',
+  'https://mitrabajo.co/signin',
   'https://secure.indeed.com/auth',
 ];
 

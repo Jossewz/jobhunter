@@ -57,6 +57,8 @@ export const config = {
   enableComputrabajo: parseBool(process.env.ENABLE_COMPUTRABAJO, true),
   enableElempleo: parseBool(process.env.ENABLE_ELEMPLEO, true),
   enableIndeed: parseBool(process.env.ENABLE_INDEED, true),
+  enableMagneto: parseBool(process.env.ENABLE_MAGNETO, true),
+  enableMitrabajo: parseBool(process.env.ENABLE_MITRABAJO, true),
   headlessBrowser: parseBool(process.env.HEADLESS_BROWSER, false),
 };
 
@@ -103,5 +105,17 @@ export const SEARCH_DEFINITIONS = {
     scopes: [
       { scope: 'cartagena', location: 'Cartagena, Bolívar' },
     ],
+  },
+  magneto: {
+    baseUrl: 'https://www.magneto365.com',
+    urls: [
+      { scope: 'cartagena', url: 'https://www.magneto365.com/co/trabajos/ofertas-empleo-en-cartagena' },
+    ],
+  },
+  mitrabajo: {
+    apiUrl: 'https://api.mitrabajo.co/portal_vacancy/get_all',
+    siteUrl: 'https://mitrabajo.co',
+    maxPages: 5,
+    perPage: 100,
   },
 };
