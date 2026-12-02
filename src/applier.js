@@ -582,6 +582,69 @@ async function handleMitrabajo(page, job) {
   };
 }
 
+async function handleSpe(page, job) {
+  await page.waitForTimeout(1500);
+  const initialBody = await getBodyLower(page);
+  if (
+    initialBody.includes('ya te encuentras postulado') ||
+    initialBody.includes('ya aplicaste') ||
+    initialBody.includes('postulación exitosa')
+  ) {
+    const screenshotPath = await takeShot(page, job.id);
+    return { status: 'applied', message: 'Ya figurabas postulado en SPE / Comfenalco.', screenshotPath };
+  }
+
+  const applyBtn = await findFirstVisible(page, [
+    'button:has-text("Postular")',
+    'a:has-text("Postular")',
+    'input[type="submit"][value*="Postular" i]',
+    'button:has-text("Aplicar")',
+    'a:has-text("Aplicar")',
+  ]);
+
+  if (!applyBtn) {
+    const screenshotPath = await takeShot(page, job.id);
+    return {
+      status: 'manual_required',
+      message: 'Inicia sesión en personas.serviciodeempleo.gov.co (SPE / Comfenalco) y postúlate con el enlace.',
+      screenshotPath,
+    };
+  }
+
+  await applyBtn.click();
+  await page.waitForTimeout(2500);
+
+  const currentUrl = page.url().toLowerCase();
+  const afterBody = await getBodyLower(page);
+  const screenshotPath = await takeShot(page, job.id);
+
+  if (
+    currentUrl.includes('login') ||
+    afterBody.includes('iniciar sesión') ||
+    afterBody.includes('número de documento')
+  ) {
+    return {
+      status: 'manual_required',
+      message: 'Sesión no iniciada en SPE / Comfenalco. Ejecuta "npm run login" e inicia sesión en personas.serviciodeempleo.gov.co.',
+      screenshotPath,
+    };
+  }
+
+  if (
+    afterBody.includes('postulación exitosa') ||
+    afterBody.includes('se ha postulado') ||
+    afterBody.includes('ya te encuentras postulado')
+  ) {
+    return { status: 'applied', message: 'Postulación enviada en SPE / Comfenalco.', screenshotPath };
+  }
+
+  return {
+    status: 'manual_required',
+    message: 'SPE / Comfenalco requiere confirmación manual desde el enlace.',
+    screenshotPath,
+  };
+}
+
 /**
  * Attempts a two-step approved application for a single job using the isolated Brave profile.
  * Never fabricates screening answers or bypasses CAPTCHAs.
@@ -617,6 +680,9 @@ export async function applyToJob(job) {
       }
       if (job.portal === 'mitrabajo') {
         return await handleMitrabajo(page, job);
+      }
+      if (job.portal === 'spe') {
+        return await handleSpe(page, job);
       }
 
       const screenshotPath = await takeShot(page, job.id);

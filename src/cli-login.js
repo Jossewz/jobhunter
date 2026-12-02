@@ -11,6 +11,7 @@ const urls = [
   'https://www.elempleo.com/co/login',
   'https://www.magneto365.com/co/iniciar-sesion',
   'https://mitrabajo.co/signin',
+  'https://personas.serviciodeempleo.gov.co/',
   'https://secure.indeed.com/auth',
 ];
 

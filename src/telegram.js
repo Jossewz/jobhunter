@@ -107,6 +107,7 @@ const PORTAL_LABELS = {
   indeed: 'Indeed',
   magneto: 'Magneto',
   mitrabajo: 'MiTrabajo.co',
+  spe: 'SPE / Comfenalco',
 };
 
 export function formatJobCard(job, statusBanner = null) {

@@ -163,9 +163,10 @@ async function handleCommand(message) {
       chatId,
       [
         '🤖 <b>Job Hunter Bot — Comandos</b>',
-        '• /buscar — Buscar ofertas ahora en Computrabajo, ElEmpleo, Magneto, MiTrabajo.co e Indeed',
+        '• /buscar — Buscar ofertas ahora en Computrabajo, ElEmpleo, Magneto, MiTrabajo.co, SPE/Comfenalco e Indeed',
         '• /pendientes — Mostrar ofertas guardadas pendientes de decisión',
         '• /indeed — Abrir búsquedas rápidas de Indeed Cartagena (< 24h y 3 días)',
+        '• /sena — Accesos directos a SENA APE, SPE y Comfenalco Bolívar',
         '• /estado — Ver estadísticas y última corrida',
         '• /filtros — Ver criterios activos de búsqueda',
         '• /id — Mostrar tu Chat ID',
@@ -182,6 +183,7 @@ async function handleCommand(message) {
       config.enableElempleo ? 'ElEmpleo' : null,
       config.enableMagneto ? 'Magneto' : null,
       config.enableMitrabajo ? 'MiTrabajo.co' : null,
+      config.enableSpe ? 'SPE / Comfenalco' : null,
       config.enableIndeed ? 'Indeed' : null,
     ].filter(Boolean);
     await sendMessage(
@@ -255,6 +257,38 @@ async function handleCommand(message) {
               {
                 text: '📅 Indeed Cartagena (últimos 3 días)',
                 url: 'https://co.indeed.com/jobs?q=desarrollador+OR+%22auxiliar+de+sistemas%22+OR+%22analista+de+datos%22&l=Cartagena%2C+Bol%C3%ADvar&fromage=3&sort=date',
+              },
+            ],
+          ],
+        },
+      },
+    );
+    return;
+  }
+
+  if (cmd === '/sena') {
+    await sendMessage(
+      chatId,
+      '🏛️ <b>Accesos directos a SENA APE, SPE y Comfenalco Bolívar</b>\n(el portal directo del SENA bloquea bots, así que puedes abrirlo en 1 toque aquí):',
+      {
+        reply_markup: {
+          inline_keyboard: [
+            [
+              {
+                text: '🔗 Agencia Pública de Empleo SENA',
+                url: 'https://agenciapublicadeempleo.sena.edu.co/spe-web/spe/public/buscadorVacantes',
+              },
+            ],
+            [
+              {
+                text: '🔗 Buscador SPE (incluye Comfenalco Cartagena)',
+                url: 'https://www.buscadordeempleo.gov.co/#/home',
+              },
+            ],
+            [
+              {
+                text: '🔗 Mi cuenta SPE / Comfenalco',
+                url: 'https://personas.serviciodeempleo.gov.co/',
               },
             ],
           ],

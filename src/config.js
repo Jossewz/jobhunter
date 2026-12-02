@@ -61,6 +61,7 @@ export const config = {
   enableIndeed: parseBool(process.env.ENABLE_INDEED, true),
   enableMagneto: parseBool(process.env.ENABLE_MAGNETO, true),
   enableMitrabajo: parseBool(process.env.ENABLE_MITRABAJO, true),
+  enableSpe: parseBool(process.env.ENABLE_SPE, true),
   headlessBrowser: parseBool(process.env.HEADLESS_BROWSER, false),
 };
 
@@ -119,5 +120,16 @@ export const SEARCH_DEFINITIONS = {
     siteUrl: 'https://mitrabajo.co',
     maxPages: 5,
     perPage: 100,
+  },
+  spe: {
+    homeUrl: 'https://www.buscadordeempleo.gov.co/#/home',
+    queries: [
+      { q: 'Cartagena', pages: 5 },
+      { q: 'desarrollador', pages: 2 },
+      { q: 'software', pages: 2 },
+      { q: 'sistemas', pages: 2 },
+      { q: 'datos', pages: 2 },
+      { q: 'programador', pages: 2 },
+    ],
   },
 };

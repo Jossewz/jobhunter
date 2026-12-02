@@ -7,6 +7,7 @@ import { scrapeElempleo } from './elempleo.js';
 import { scrapeIndeed } from './indeed.js';
 import { scrapeMagneto } from './magneto.js';
 import { scrapeMitrabajo } from './mitrabajo.js';
+import { scrapeSpe } from './spe.js';
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -23,6 +24,7 @@ export async function runSearch({ dryRun = false } = {}) {
   if (config.enableElempleo) tasks.push(['elempleo', scrapeElempleo]);
   if (config.enableMagneto) tasks.push(['magneto', scrapeMagneto]);
   if (config.enableMitrabajo) tasks.push(['mitrabajo', scrapeMitrabajo]);
+  if (config.enableSpe) tasks.push(['spe', scrapeSpe]);
   if (config.enableIndeed) tasks.push(['indeed', scrapeIndeed]);
 
   for (const [name, fn] of tasks) {
