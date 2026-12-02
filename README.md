@@ -1,64 +1,94 @@
-# Job Hunter Bot (Telegram + Brave + Playwright)
+# Job Hunter Bot (Telegram + Playwright)
 
-Bot privado para buscar vacantes en **Computrabajo**, **ElEmpleo** e **Indeed** (Cartagena presencial/híbrido y Remoto Colombia) y enviártelas a **Telegram** con botones de aprobación (`✅ Postular`, `❌ Descartar`, `🔗 Ver oferta`) para postular en dos pasos desde tu Fedora.
+Bot privado de **Telegram** en dos pasos (*human-in-the-loop*) que busca vacantes en **Computrabajo**, **ElEmpleo** e **Indeed**, extrae la **experiencia requerida** y un **resumen corto**, y solo postula cuando tú tocas **`✅ Postular`** desde el chat.
 
-## 1. Crear tu bot en Telegram (`@BotFather`)
+> Para la guía completa paso a paso (con capturas conceptuales, personalización y solución de problemas), abre [Documentacion_Job_Hunter_Bot.pdf](./Documentacion_Job_Hunter_Bot.pdf).
 
-1. Abre Telegram y busca **`@BotFather`**.
-2. Envía `/newbot` y sigue las instrucciones (nombre y usuario terminado en `bot`).
-3. Copia el token que te entrega `@BotFather` y pégalo en `/home/jossewz/Proyectos/job-hunter-bot/.env` en `TELEGRAM_BOT_TOKEN=...`.
+---
 
-## 2. Obtener tu `TELEGRAM_CHAT_ID`
+## Requisitos
 
-1. Inicia el bot manualmente por primera vez:
+- **Node.js v22 LTS o superior** (requerido por `node:sqlite` nativo).
+- Un navegador basado en **Chromium**: **Microsoft Edge**, **Google Chrome**, **Brave** o **Chromium** *(Firefox/Safari no son compatibles)*.
+
+| Navegador | Ruta típica en Windows (`BRAVE_PATH`) | Ruta típica en Linux (`BRAVE_PATH`) |
+| :--- | :--- | :--- |
+| **Microsoft Edge** | `C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe` | `/usr/bin/microsoft-edge` |
+| **Google Chrome** | `C:\Program Files\Google\Chrome\Application\chrome.exe` | `/usr/bin/google-chrome` |
+| **Brave** | `C:\Program Files\BraveSoftware\Brave-Browser\Application\brave.exe` | `/usr/bin/brave-browser` |
+
+---
+
+## Instalación rápida
+
+### 1. Clonar, instalar y crear `.env`
+
+- **Windows (PowerShell / CMD):**
+  ```powershell
+  git clone https://github.com/Jossewz/jobhunter.git
+  cd jobhunter
+  npm install
+  copy .env.example .env
+  ```
+- **Linux (Bash / Zsh):**
+  ```bash
+  git clone https://github.com/Jossewz/jobhunter.git
+  cd jobhunter
+  npm install
+  cp .env.example .env
+  ```
+
+Edita `.env` con las rutas de tu navegador (`BRAVE_PATH`), una carpeta dedicada para el perfil aislado (`BRAVE_PROFILE_DIR`) y la ruta de tu hoja de vida (`CV_PATH`).
+
+### 2. Conectar Telegram (`@BotFather`)
+
+1. En Telegram habla con **`@BotFather`**, envía `/newbot` y pega el token en `TELEGRAM_BOT_TOKEN=` dentro de `.env`.
+2. Ejecuta `npm start`, abre tu bot en Telegram y envíale **`/start`**.
+3. Copia el `TELEGRAM_CHAT_ID` numérico que te responde, pégalo en `.env` y detén el bot (`Ctrl + C`).
+
+### 3. Guardar sesiones en los portales
+
+1. Ejecuta `npm run login`, inicia sesión en **Computrabajo** e **Indeed** (si usas Brave, desactiva Shields en esos sitios si bloquea botones) y **cierra la ventana al terminar**.
+2. Para **ElEmpleo** (usa cookie temporal de sesión), ejecuta:
    ```bash
-   cd /home/jossewz/Proyectos/job-hunter-bot
-   npm start
+   npm run login-elempleo
    ```
-2. Abre tu nuevo bot en Telegram (desde tu celular o escritorio) y envíale `/start`.
-3. El bot te responderá con tu `TELEGRAM_CHAT_ID` numérico.
-4. Pega ese número en `TELEGRAM_CHAT_ID=...` dentro de `.env` y reinicia el bot (`Ctrl+C` y `npm start`).
+   Inicia sesión, espera el aviso **`✅ ¡Sesión de ElEmpleo guardada en data/session-cookies.json!`** y cierra esa ventana.
 
-## 3. Iniciar sesión en los portales (perfil aislado de Brave)
+> **Importante:** mantén siempre cerrada la ventana de login cuando el bot esté corriendo para no bloquear el perfil.
 
-El bot usa un perfil separado en `/home/jossewz/.config/brave-jobs` (sin tocar tu perfil personal de Brave).
-
-```bash
-cd /home/jossewz/Proyectos/job-hunter-bot
-npm run login
-```
-
-1. Inicia sesión en **Computrabajo**, **ElEmpleo** e **Indeed**.
-2. Desactiva **Brave Shields** en esos 3 sitios si bloquea botones o formularios.
-3. Verifica que tu hoja de vida actualizada (`/home/jossewz/Documentos/Personal/CV_Jose_Manuel_Ayola_ATS.pdf`) ya esté cargada en tu perfil de cada portal.
-4. Cierra esa ventana de Brave cuando termines.
-
-## 4. Probar búsqueda local (sin Telegram)
+### 4. Probar
 
 ```bash
 npm run test-matcher
 npm run test-search
 ```
 
-## 5. Activar ejecución automática cada 4 horas (`systemd --user`)
+---
 
-Cuando ya tengas `TELEGRAM_BOT_TOKEN` y `TELEGRAM_CHAT_ID` en `.env`:
+## Ejecución automática en segundo plano
 
-```bash
-chmod +x /home/jossewz/Proyectos/job-hunter-bot/scripts/install-service.sh
-/home/jossewz/Proyectos/job-hunter-bot/scripts/install-service.sh
-```
+- **Windows — Programador de tareas (`taskschd.msc`):**
+  - Desencadenador: **Al iniciar sesión**.
+  - Programa: `C:\Program Files\nodejs\node.exe`
+  - Argumentos: `--no-warnings --dns-result-order=ipv4first --no-network-family-autoselection src\bot.js`
+  - Iniciar en: carpeta donde clonaste el proyecto.
+  - *(Alternativa con PM2: `pm2 start src\bot.js --name job-hunter-bot --node-args="--no-warnings --dns-result-order=ipv4first --no-network-family-autoselection"`).*
+- **Linux — `systemd --user`:**
+  - Ajusta las rutas de tu carpeta en `systemd/job-hunter-bot.service` y `scripts/install-service.sh`, luego ejecuta:
+    ```bash
+    chmod +x scripts/install-service.sh
+    ./scripts/install-service.sh
+    ```
+  - Logs: `journalctl --user -u job-hunter-bot -f` · Estado: `systemctl --user status job-hunter-bot`.
 
-Comandos útiles del servicio:
-- Ver estado: `systemctl --user status job-hunter-bot`
-- Ver logs en vivo: `journalctl --user -u job-hunter-bot -f`
-- Reiniciar tras editar `.env`: `systemctl --user restart job-hunter-bot`
+---
 
-## Comandos en el chat de Telegram
+## Comandos en Telegram
 
 - `/buscar` — Ejecuta una búsqueda inmediata.
 - `/pendientes` — Reenvía vacantes guardadas pendientes de decidir.
-- `/estado` — Muestra estadísticas y última búsqueda.
-- `/filtros` — Muestra los criterios configurados.
+- `/indeed` — Accesos directos en 1 toque a Indeed (`< 24h` y últimos 3 días).
+- `/estado` · `/filtros` · `/ayuda` — Estadísticas, filtros activos y comandos.
 
-> **Nota sobre verificaciones humanas y preguntas filtro:** Si un portal muestra un CAPTCHA/Cloudflare Turnstile, redirige a un sitio externo o pide responder preguntas filtro del empleador, el bot se detiene de inmediato, te envía una captura y te marca la oferta como **Requiere acción manual** con el enlace directo.
+> **Anti-bot y preguntas filtro:** el bot nunca intenta saltarse CAPTCHAs/Cloudflare ni responder cuestionarios del empleador; ante esos casos toma captura y marca la oferta como **Requiere acción manual** con el enlace directo.
