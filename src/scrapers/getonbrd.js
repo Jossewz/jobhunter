@@ -28,21 +28,59 @@ function formatAgeFromUnix(unixSec) {
   return { ageHours, publishedText: `Hace ${d} ${d === 1 ? 'día' : 'días'}` };
 }
 
+function toStringList(val) {
+  if (!val) return [];
+  const raw = Array.isArray(val)
+    ? val
+    : Array.isArray(val.data)
+      ? val.data
+      : typeof val === 'string'
+        ? [val]
+        : [];
+  return raw
+    .map((item) => {
+      if (typeof item === 'string') return item.trim();
+      if (item && typeof item === 'object') {
+        return String(item.attributes?.name || item.name || item.id || '').trim();
+      }
+      return '';
+    })
+    .filter(Boolean);
+}
+
 function isEligibleFromColombia(attrs) {
-  const countries = (attrs.countries || []).map((c) => String(c).toLowerCase());
-  const cities = (attrs.location_cities || []).map((c) => String(c).toLowerCase());
+  const countries = toStringList(attrs.countries).map((c) => c.toLowerCase());
+  const cities = toStringList(attrs.location_cities).map((c) => c.toLowerCase());
   const zone = String(attrs.remote_zone || '').toLowerCase();
 
   if (cities.some((c) => c.includes('cartagena'))) return true;
   if (!attrs.remote) return false;
 
   if (
-    countries.some((c) => c.includes('colombia') || c.includes('remoto') || c.includes('latam') || c.includes('anywhere'))
+    countries.some(
+      (c) =>
+        c.includes('colombia') ||
+        c.includes('remote') ||
+        c.includes('remoto') ||
+        c.includes('latam') ||
+        c.includes('latin america') ||
+        c.includes('anywhere')
+    )
   ) {
     return true;
   }
-  if (!zone || zone.includes('colombia') || zone.includes('latam') || zone.includes('americas') || zone.includes('anywhere')) {
-    return countries.length === 0 || countries.some((c) => c.includes('remoto') || c.includes('colombia'));
+  if (
+    !zone ||
+    zone.includes('colombia') ||
+    zone.includes('latam') ||
+    zone.includes('latin america') ||
+    zone.includes('americas') ||
+    zone.includes('anywhere')
+  ) {
+    return (
+      countries.length === 0 ||
+      countries.some((c) => c.includes('remote') || c.includes('remoto') || c.includes('colombia'))
+    );
   }
   return false;
 }
@@ -96,7 +134,7 @@ export async function scrapeGetonbrd() {
         const company =
           attrs.company?.data?.attributes?.name ||
           'Empresa en Get on Board';
-        const cities = (attrs.location_cities || []).join(', ');
+        const cities = toStringList(attrs.location_cities).join(', ');
         const location = cities || (attrs.remote ? 'Remoto (Colombia / LATAM)' : 'Colombia');
         const modality = attrs.remote ? 'Remoto' : (attrs.modality || 'Presencial / híbrido');
         const salary = formatUsdSalary(attrs.min_salary, attrs.max_salary);
