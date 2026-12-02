@@ -1,0 +1,16 @@
+[Unit]
+Description=Job Hunter Bot (Telegram + Brave/Playwright)
+After=network-online.target graphical-session.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=/home/jossewz/Proyectos/job-hunter-bot
+Environment="NODE_OPTIONS=--dns-result-order=ipv4first --no-network-family-autoselection"
+ExecStart=/usr/bin/node --no-warnings /home/jossewz/Proyectos/job-hunter-bot/src/bot.js
+Restart=on-failure
+RestartSec=10
+PassEnvironment=DISPLAY WAYLAND_DISPLAY XDG_RUNTIME_DIR DBUS_SESSION_BUS_ADDRESS GNOME_KEYRING_CONTROL
+
+[Install]
+WantedBy=default.target

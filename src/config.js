@@ -1,0 +1,107 @@
+import os from 'node:os';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import dotenv from 'dotenv';
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+export const PROJECT_ROOT = path.resolve(__dirname, '..');
+
+dotenv.config({ path: path.join(PROJECT_ROOT, '.env') });
+
+function parseBool(value, defaultValue) {
+  if (value === undefined || value === '') return defaultValue;
+  return ['1', 'true', 'yes', 'si', 'on'].includes(String(value).trim().toLowerCase());
+}
+
+function parseIntOr(value, defaultValue) {
+  const n = Number.parseInt(String(value ?? ''), 10);
+  return Number.isFinite(n) ? n : defaultValue;
+}
+
+function parseFloatOr(value, defaultValue) {
+  const n = Number.parseFloat(String(value ?? ''));
+  return Number.isFinite(n) ? n : defaultValue;
+}
+
+function resolveFromRoot(p, fallback) {
+  const raw = (p || fallback || '').trim();
+  return path.isAbsolute(raw) ? raw : path.resolve(PROJECT_ROOT, raw);
+}
+
+export const DATA_DIR = path.join(PROJECT_ROOT, 'data');
+export const DB_PATH = path.join(DATA_DIR, 'jobs.db');
+export const SCREENSHOTS_DIR = path.join(DATA_DIR, 'screenshots');
+
+export const config = {
+  telegramBotToken: (process.env.TELEGRAM_BOT_TOKEN || '').trim(),
+  telegramChatId: (process.env.TELEGRAM_CHAT_ID || '').trim(),
+  bravePath: resolveFromRoot(process.env.BRAVE_PATH, '/usr/bin/brave-browser'),
+  braveProfileDir: resolveFromRoot(
+    process.env.BRAVE_PROFILE_DIR,
+    path.join(os.homedir(), '.config', 'brave-jobs'),
+  ),
+  cvPath: resolveFromRoot(
+    process.env.CV_PATH,
+    path.join(os.homedir(), 'Documents', 'CV.pdf'),
+  ),
+  searchIntervalHours: parseFloatOr(process.env.SEARCH_INTERVAL_HOURS, 4),
+  minMatchScore: parseIntOr(process.env.MIN_MATCH_SCORE, 25),
+  maxNotificationsPerRun: parseIntOr(process.env.MAX_NOTIFICATIONS_PER_RUN, 15),
+  onlyCartagena: parseBool(process.env.ONLY_CARTAGENA, true),
+  preferUnderHours: parseFloatOr(process.env.PREFER_UNDER_HOURS, 24),
+  maxAgeDays: parseFloatOr(process.env.MAX_AGE_DAYS, 7),
+  strictUnder24h: parseBool(process.env.STRICT_UNDER_24H, false),
+  maxApplicants: parseIntOr(process.env.MAX_APPLICANTS, 20),
+  strictMaxApplicants: parseBool(process.env.STRICT_MAX_APPLICANTS, false),
+  enableComputrabajo: parseBool(process.env.ENABLE_COMPUTRABAJO, true),
+  enableElempleo: parseBool(process.env.ENABLE_ELEMPLEO, true),
+  enableIndeed: parseBool(process.env.ENABLE_INDEED, true),
+  headlessBrowser: parseBool(process.env.HEADLESS_BROWSER, false),
+};
+
+export const SEARCH_DEFINITIONS = {
+  computrabajo: {
+    baseUrl: 'https://co.computrabajo.com',
+    slugs: [
+      'desarrollador',
+      'desarrollador-junior',
+      'auxiliar-de-sistemas',
+      'sistemas',
+      'analista-de-datos',
+      'analista-de-sistemas',
+      'base-de-datos',
+      'soporte-tecnico',
+      'programador',
+    ],
+    scopes: [
+      { scope: 'cartagena', suffix: '-en-bolivar-cartagena-de-indias?by=publicationtime' },
+    ],
+  },
+  elempleo: {
+    baseUrl: 'https://www.elempleo.com',
+    queries: [
+      'desarrollador',
+      'auxiliar de sistemas',
+      'analista de datos',
+      'analista de sistemas',
+      'base de datos',
+      'soporte tecnico',
+    ],
+    scopes: [
+      { scope: 'cartagena', path: '/co/ofertas-empleo/cartagena' },
+    ],
+  },
+  indeed: {
+    baseUrl: 'https://co.indeed.com',
+    queries: [
+      'desarrollador',
+      'auxiliar de sistemas',
+      'analista de datos',
+      'soporte tecnico',
+    ],
+    scopes: [
+      { scope: 'cartagena', location: 'Cartagena, Bolívar' },
+    ],
+  },
+};

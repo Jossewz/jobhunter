@@ -1,0 +1,20 @@
+{
+  "name": "job-hunter-bot",
+  "version": "1.0.0",
+  "description": "Bot de Telegram en dos pasos para buscar ofertas laborales y postular con aprobacion manual en Fedora",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "start": "node --no-warnings src/bot.js",
+    "search": "node --no-warnings src/cli-search.js",
+    "test-search": "node --no-warnings src/cli-search.js --dry-run",
+    "login": "node --no-warnings src/cli-login.js",
+    "login-elempleo": "node --no-warnings src/cli-login-elempleo.js",
+    "test-matcher": "node --no-warnings src/test-matcher.js"
+  },
+  "dependencies": {
+    "cheerio": "^1.0.0",
+    "dotenv": "^16.4.7",
+    "playwright-core": "^1.50.0"
+  }
+}
