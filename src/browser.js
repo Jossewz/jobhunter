@@ -51,7 +51,7 @@ export async function saveSessionCookies(context) {
         c.name === '.ELEMPLEO' ||
         c.name === 'access_token' ||
         c.name === '.ASPXAUTH' ||
-        c.name === '_getonbrd_session'),
+        c.name === '_getonboard_session'),
   );
   if (sessionCookies.length === 0) return 0;
 

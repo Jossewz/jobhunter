@@ -40,7 +40,7 @@ await withBraveContext(
         const hasSession = cookies.some(
           (c) =>
             String(c.domain || '').toLowerCase().includes('getonbrd.com') &&
-            (c.name === '_getonbrd_session' || c.name === 'remember_webpro_token') &&
+            (c.name === '_getonboard_session' || c.name === 'remember_webpro_token') &&
             c.value,
         );
 
