@@ -1,6 +1,11 @@
 import assert from 'node:assert/strict';
 import { evaluateJob, extractApplicantsCount, parsePublishedAgeHours } from './matcher.js';
-import { buildShortSummary, extractExperienceFromText, parseExperienceYears } from './scrapers/details.js';
+import {
+  buildShortSummary,
+  checkEducationFit,
+  extractExperienceFromText,
+  parseExperienceYears,
+} from './scrapers/details.js';
 
 // 1. Helpers unit checks
 assert.equal(parsePublishedAgeHours('Hace 4 horas'), 4);
@@ -18,6 +23,10 @@ assert.equal(parseExperienceYears('Sin experiencia'), 0);
 assert.equal(parseExperienceYears('6 meses de experiencia'), 0.5);
 assert.equal(parseExperienceYears('1 año de experiencia'), 1);
 assert.equal(parseExperienceYears('3 años de experiencia'), 3);
+assert.equal(checkEducationFit('Profesional en Ingeniería Industrial, economía o mercadeo.').ok, false);
+assert.equal(checkEducationFit('Ingeniería de Sistemas, Ingeniería Industrial o afines.').ok, true);
+assert.equal(checkEducationFit('Tecnólogo en Desarrollo de Software con manejo de SQL.').ok, true);
+assert.equal(checkEducationFit('Buscamos persona proactiva para análisis SQL.').ok, true);
 const sumTest = buildShortSummary('Descripción de la oferta: Buscamos desarrollador backend. Trabajará con Laravel y PostgreSQL en Cartagena.', 90);
 assert.ok(sumTest && sumTest.startsWith('Buscamos desarrollador backend.') && sumTest.length <= 90);
 const abbrTest = buildShortSummary('¡ÚNETE A NUESTRO EQUIPO! FLOW GROUP S.A.S. busca auxiliar de sistemas en Cartagena.', 120);

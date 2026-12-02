@@ -81,6 +81,7 @@ export async function runSearch({ dryRun = false } = {}) {
       const details = await enrichJobDetails(match);
       match.summary = details.summary;
       match.experience = details.experience;
+      match.educationFit = details.educationFit || { ok: true, reason: null };
       if (match.applicantsCount === null && details.applicantsCount !== null) {
         match.applicantsCount = details.applicantsCount;
       }
@@ -112,6 +113,11 @@ export async function runSearch({ dryRun = false } = {}) {
   }
 
   const finalMatches = acceptedMatches.filter((m) => {
+    if (m.educationFit && !m.educationFit.ok) {
+      const reason = m.educationFit.reason || 'Formación fuera de software/sistemas';
+      rejectedReasons[reason] = (rejectedReasons[reason] || 0) + 1;
+      return false;
+    }
     if (config.strictMaxExpYears && m.expYears !== null && m.expYears > config.preferMaxExpYears) {
       const reason = `Experiencia > ${config.preferMaxExpYears} año(s)`;
       rejectedReasons[reason] = (rejectedReasons[reason] || 0) + 1;

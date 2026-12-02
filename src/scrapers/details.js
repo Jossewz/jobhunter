@@ -78,6 +78,72 @@ export function parseExperienceYears(expText) {
   return null;
 }
 
+const TECH_DEGREE_SIGNALS = [
+  'ingenieria de sistemas',
+  'ingeniero de sistemas',
+  'ingenieria en sistemas',
+  'ingeniero en sistemas',
+  'ingenieria informatica',
+  'ingeniero informatico',
+  'ingenieria de software',
+  'ingeniero de software',
+  'desarrollo de software',
+  'tecnologo en desarrollo',
+  'tecnologia en desarrollo',
+  'tecnologo en sistemas',
+  'tecnologia en sistemas',
+  'analisis y desarrollo de software',
+  'adso',
+  'adsi',
+  'ciencias de la computacion',
+  'ciencia de datos',
+  'ingenieria de datos',
+  'ingenieria telematica',
+  'ingenieria en computacion',
+  'tecnico en sistemas',
+  'sistemas de informacion',
+];
+
+const NON_TECH_DEGREE_SIGNALS = [
+  'ingenieria industrial',
+  'ingeniero industrial',
+  'administracion de empresas',
+  'administrador de empresas',
+  'economia',
+  'economista',
+  'mercadeo',
+  'marketing',
+  'contaduria',
+  'contador publico',
+  'psicologia',
+  'derecho',
+  'comunicacion social',
+  'negocios internacionales',
+  'finanzas',
+];
+
+/**
+ * Validates that if a vacancy explicitly requires a degree, it includes Software / Systems / IT
+ * (rejecting vacancies that exclusively require non-tech degrees like Industrial Eng., Economics, or Marketing).
+ */
+export function checkEducationFit(text) {
+  const norm = normalizeText(text);
+  if (!norm) return { ok: true, reason: null };
+
+  const mentionsTechDegree = TECH_DEGREE_SIGNALS.some((kw) => norm.includes(kw));
+  if (mentionsTechDegree) return { ok: true, reason: null };
+
+  const nonTechMatch = NON_TECH_DEGREE_SIGNALS.find((kw) => norm.includes(kw));
+  if (nonTechMatch) {
+    return {
+      ok: false,
+      reason: `Formación fuera de software/sistemas (pide ${nonTechMatch})`,
+    };
+  }
+
+  return { ok: true, reason: null };
+}
+
 /**
  * Builds a concise 1-2 sentence summary up to maxLen characters.
  */
@@ -148,8 +214,9 @@ async function fetchComputrabajoDetails(job) {
   const summary = buildShortSummary(descText);
   const fullText = cleanText(offerBox.text());
   const applicantsCount = job.applicantsCount ?? extractApplicantsCount(fullText);
+  const educationFit = checkEducationFit(descText);
 
-  return { summary, experience, applicantsCount };
+  return { summary, experience, applicantsCount, educationFit };
 }
 
 async function fetchElempleoDetails(job) {
@@ -197,8 +264,9 @@ async function fetchElempleoDetails(job) {
 
   const summary = buildShortSummary(descText);
   const applicantsCount = job.applicantsCount ?? extractApplicantsCount($('body').text());
+  const educationFit = checkEducationFit(descText);
 
-  return { summary, experience, applicantsCount };
+  return { summary, experience, applicantsCount, educationFit };
 }
 
 async function fetchMagnetoDetails(job) {
@@ -239,8 +307,9 @@ async function fetchMagnetoDetails(job) {
   }
   const summary = buildShortSummary(descText);
   const applicantsCount = job.applicantsCount ?? extractApplicantsCount(descText);
+  const educationFit = checkEducationFit(descText);
 
-  return { summary, experience, applicantsCount };
+  return { summary, experience, applicantsCount, educationFit };
 }
 
 /**
@@ -258,10 +327,12 @@ export async function enrichJobDetails(job) {
       return await fetchMagnetoDetails(job);
     }
     if (job.portal === 'mitrabajo') {
+      const raw = job.snippet || job.summary || '';
       return {
-        summary: job.summary || buildShortSummary(job.snippet || ''),
-        experience: job.experience || extractExperienceFromText(job.snippet || ''),
+        summary: job.summary || buildShortSummary(raw),
+        experience: job.experience || extractExperienceFromText(raw),
         applicantsCount: job.applicantsCount ?? null,
+        educationFit: checkEducationFit(raw),
       };
     }
     if (job.portal === 'indeed') {
@@ -270,10 +341,21 @@ export async function enrichJobDetails(job) {
         summary: buildShortSummary(snippet),
         experience: extractExperienceFromText(snippet),
         applicantsCount: job.applicantsCount ?? null,
+        educationFit: checkEducationFit(snippet),
       };
     }
-    return { summary: null, experience: null, applicantsCount: job.applicantsCount ?? null };
+    return {
+      summary: null,
+      experience: null,
+      applicantsCount: job.applicantsCount ?? null,
+      educationFit: { ok: true, reason: null },
+    };
   } catch {
-    return { summary: null, experience: null, applicantsCount: job.applicantsCount ?? null };
+    return {
+      summary: null,
+      experience: null,
+      applicantsCount: job.applicantsCount ?? null,
+      educationFit: { ok: true, reason: null },
+    };
   }
 }
