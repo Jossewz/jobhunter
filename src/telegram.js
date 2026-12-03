@@ -110,7 +110,20 @@ const PORTAL_LABELS = {
   spe: 'SPE / Comfenalco',
   getonbrd: 'Get on Board',
   talent: 'Talent.com',
+  externo: 'Portal externo',
 };
+
+function getPortalLabel(portal) {
+  return PORTAL_LABELS[portal] || portal;
+}
+
+function getStageBadge(statusText, isActive) {
+  const s = String(statusText || '').toLowerCase();
+  if (!isActive) return '⚪';
+  if (s.includes('finalista') || s.includes('entrevista') || s.includes('msg')) return '🌟';
+  if (s.includes('vista') || s.includes('visto') || s.includes('proceso') || s.includes('selecc')) return '👀';
+  return '🟦';
+}
 
 export function formatJobCard(job, statusBanner = null) {
   const portalLabel = PORTAL_LABELS[job.portal] || job.portal;
@@ -173,7 +186,100 @@ export function buildJobKeyboard(job, includeActions = true) {
       { text: '✅ Postular', callback_data: `apply:${job.id}` },
       { text: '❌ Descartar', callback_data: `discard:${job.id}` },
     ]);
+    rows.push([
+      { text: '✋ Ya postulé', callback_data: `applied:${job.id}` },
+      { text: '🔗 Ver oferta', url: job.url },
+    ]);
+  } else {
+    rows.push([{ text: '🔗 Ver oferta', url: job.url }]);
   }
-  rows.push([{ text: '🔗 Ver oferta', url: job.url }]);
   return { inline_keyboard: rows };
+}
+
+export function formatApplicationsReport(apps, syncSummary = null) {
+  const active = apps.filter((a) => a.is_active);
+  const archived = apps.filter((a) => !a.is_active);
+  const lines = [
+    `📋 <b>Seguimiento de postulaciones</b> (${active.length} activas · ${archived.length} finalizadas/vencidas)`,
+  ];
+
+  if (syncSummary) {
+    const syncBits = [`Sincronizadas en portales: <b>${syncSummary.totalSynced}</b>`];
+    if (syncSummary.newApps.length > 0) syncBits.push(`🆕 ${syncSummary.newApps.length} nueva(s)`);
+    if (syncSummary.changes.length > 0) syncBits.push(`🔄 ${syncSummary.changes.length} cambio(s)`);
+    lines.push(`<i>${syncBits.join(' · ')}</i>`);
+  }
+
+  lines.push('');
+  if (active.length === 0) {
+    lines.push('No tienes postulaciones activas registradas aún.');
+  } else {
+    lines.push('<b>🟢 Activas / En seguimiento:</b>');
+    for (const app of active.slice(0, 15)) {
+      const badge = getStageBadge(app.portal_status, true);
+      const portalLabel = getPortalLabel(app.portal);
+      const meta = [app.company, portalLabel, app.applied_text].filter(Boolean).join(' · ');
+      const titleHtml = app.url
+        ? `<a href="${escapeHtml(app.url)}">${escapeHtml(app.title)}</a>`
+        : escapeHtml(app.title);
+      lines.push(`${badge} <code>#${app.id}</code> <b>${titleHtml}</b>`);
+      lines.push(`   ${escapeHtml(meta)} — Estado: <b>${escapeHtml(app.portal_status)}</b>`);
+      if (app.extra_info) {
+        lines.push(`   <i>${escapeHtml(app.extra_info)}</i>`);
+      }
+    }
+    if (active.length > 15) {
+      lines.push(`<i>...y ${active.length - 15} activas más.</i>`);
+    }
+  }
+
+  if (archived.length > 0) {
+    lines.push('');
+    lines.push(`<b>📁 Historial cerrado / vencido (${archived.length}):</b>`);
+    for (const app of archived.slice(0, 5)) {
+      const portalLabel = getPortalLabel(app.portal);
+      lines.push(
+        `⚪ <code>#${app.id}</code> ${escapeHtml(app.title)} (${escapeHtml(app.company || portalLabel)}) — ${escapeHtml(app.portal_status)}`,
+      );
+    }
+    if (archived.length > 5) {
+      lines.push(`<i>...y ${archived.length - 5} anteriores más.</i>`);
+    }
+  }
+
+  if (syncSummary?.warnings?.length > 0) {
+    lines.push('');
+    lines.push('⚠️ <b>Notas de sincronización:</b>');
+    for (const w of syncSummary.warnings) {
+      lines.push(`• ${escapeHtml(w)}`);
+    }
+  }
+
+  lines.push('');
+  lines.push('💡 <i>¿Aplicaste por fuera (FullStack, YC, etc.)? Regístrala con:</i>');
+  lines.push('<code>/aplicada Cargo | Empresa | Portal</code>');
+  lines.push('<i>Actualizar estado manual:</i> <code>/proceso ID Nuevo estado</code>');
+
+  return lines.join('\n');
+}
+
+export function formatApplicationDeltaAlert(newApps, changes) {
+  const lines = ['🔔 <b>Actualización en tus postulaciones</b>'];
+
+  for (const ch of changes) {
+    const app = ch.record;
+    const badge = getStageBadge(app.portal_status, app.is_active);
+    lines.push(
+      `${badge} <b>${escapeHtml(app.title)}</b> (${escapeHtml(app.company || getPortalLabel(app.portal))})\n   ${escapeHtml(ch.previousStatus)} ➡️ <b>${escapeHtml(app.portal_status)}</b>`,
+    );
+  }
+
+  for (const app of newApps) {
+    lines.push(
+      `🆕 <b>${escapeHtml(app.title)}</b> (${escapeHtml(app.company || getPortalLabel(app.portal))}) — Estado: <b>${escapeHtml(app.portal_status)}</b>`,
+    );
+  }
+
+  lines.push('\n👉 Usa /postulaciones para ver el tablero completo.');
+  return lines.join('\n');
 }

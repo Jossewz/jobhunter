@@ -52,6 +52,27 @@ export function getDb() {
       key TEXT PRIMARY KEY,
       value TEXT
     );
+
+    CREATE TABLE IF NOT EXISTS applications (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      portal TEXT NOT NULL,
+      external_id TEXT NOT NULL,
+      title TEXT NOT NULL,
+      company TEXT,
+      location TEXT,
+      url TEXT,
+      source TEXT DEFAULT 'portal_sync',
+      portal_status TEXT NOT NULL,
+      previous_status TEXT,
+      applied_text TEXT,
+      extra_info TEXT,
+      is_active INTEGER DEFAULT 1,
+      job_id INTEGER,
+      last_checked_at TEXT DEFAULT CURRENT_TIMESTAMP,
+      created_at TEXT DEFAULT CURRENT_TIMESTAMP,
+      updated_at TEXT DEFAULT CURRENT_TIMESTAMP,
+      UNIQUE(portal, external_id)
+    );
   `);
 
   const existingCols = new Set(
@@ -268,4 +289,208 @@ export function setKv(key, value) {
     INSERT INTO kv (key, value) VALUES (?, ?)
     ON CONFLICT(key) DO UPDATE SET value = excluded.value
   `).run(key, String(value));
+}
+
+function normAppText(s) {
+  return String(s || '')
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+/**
+ * Matches a tracked application to any existing scraped job and marks it as applied.
+ */
+export function linkJobFromApplication({ portal, externalId, url, title, company, portalStatus }) {
+  const db = getDb();
+  let job = null;
+
+  if (externalId) {
+    job = db
+      .prepare('SELECT * FROM jobs WHERE portal = ? AND external_id = ?')
+      .get(portal, String(externalId));
+  }
+  if (!job && url) {
+    const cleanUrl = String(url).split('#')[0].split('?')[0];
+    job = db
+      .prepare("SELECT * FROM jobs WHERE portal = ? AND url LIKE ? LIMIT 1")
+      .get(portal, `${cleanUrl}%`);
+  }
+  if (!job && title) {
+    const candidates = db
+      .prepare('SELECT * FROM jobs WHERE portal = ? ORDER BY id DESC LIMIT 80')
+      .all(portal);
+    const nTitle = normAppText(title);
+    const nComp = normAppText(company);
+    job =
+      candidates.find((c) => {
+        const cTitle = normAppText(c.title);
+        const cComp = normAppText(c.company);
+        const titleMatch = cTitle === nTitle || (nTitle.length >= 8 && (cTitle.includes(nTitle) || nTitle.includes(cTitle)));
+        const compMatch = !nComp || !cComp || cComp.includes(nComp) || nComp.includes(cComp);
+        return titleMatch && compMatch;
+      }) || null;
+  }
+
+  if (job && !['applied', 'already_applied'].includes(job.status)) {
+    db.prepare(`
+      UPDATE jobs
+      SET status = 'applied',
+          note = COALESCE(note, '') || CASE WHEN COALESCE(note, '') = '' THEN '' ELSE ' | ' END || ?,
+          updated_at = CURRENT_TIMESTAMP
+      WHERE id = ?
+    `).run(`Sincronizado desde portal (${portalStatus || 'Postulado'})`, job.id);
+  }
+
+  return job ? job.id : null;
+}
+
+/**
+ * Upserts a tracked application (bot, portal sync, or manual log) and reports status changes.
+ */
+export function upsertApplication(app) {
+  const db = getDb();
+  const portal = String(app.portal || '').trim();
+  const externalId = String(app.externalId || app.external_id || '').trim();
+  if (!portal || !externalId || !app.title) {
+    return { isNew: false, statusChanged: false, previousStatus: null, record: null };
+  }
+
+  const existing = db
+    .prepare('SELECT * FROM applications WHERE portal = ? AND external_id = ?')
+    .get(portal, externalId);
+
+  const portalStatus = String(app.portalStatus || app.portal_status || 'Postulado').trim();
+  const isActive = app.isActive === undefined ? 1 : app.isActive ? 1 : 0;
+  const linkedJobId =
+    app.jobId ??
+    existing?.job_id ??
+    linkJobFromApplication({
+      portal,
+      externalId,
+      url: app.url,
+      title: app.title,
+      company: app.company,
+      portalStatus,
+    });
+
+  if (!existing) {
+    const res = db
+      .prepare(`
+        INSERT INTO applications (
+          portal, external_id, title, company, location, url,
+          source, portal_status, applied_text, extra_info, is_active, job_id
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      `)
+      .run(
+        portal,
+        externalId,
+        String(app.title).trim(),
+        app.company || null,
+        app.location || null,
+        app.url || null,
+        app.source || 'portal_sync',
+        portalStatus,
+        app.appliedText || null,
+        app.extraInfo || null,
+        isActive,
+        linkedJobId || null,
+      );
+    const created = db.prepare('SELECT * FROM applications WHERE id = ?').get(Number(res.lastInsertRowid));
+    return { isNew: true, statusChanged: false, previousStatus: null, record: created };
+  }
+
+  const prevStatus = existing.portal_status;
+  const statusChanged =
+    normAppText(prevStatus) !== normAppText(portalStatus) && Boolean(portalStatus);
+
+  db.prepare(`
+    UPDATE applications
+    SET title = COALESCE(?, title),
+        company = COALESCE(?, company),
+        location = COALESCE(?, location),
+        url = COALESCE(?, url),
+        portal_status = ?,
+        previous_status = CASE WHEN ? THEN ? ELSE previous_status END,
+        applied_text = COALESCE(?, applied_text),
+        extra_info = COALESCE(?, extra_info),
+        is_active = ?,
+        job_id = COALESCE(?, job_id),
+        last_checked_at = CURRENT_TIMESTAMP,
+        updated_at = CASE WHEN ? THEN CURRENT_TIMESTAMP ELSE updated_at END
+    WHERE id = ?
+  `).run(
+    app.title ? String(app.title).trim() : null,
+    app.company || null,
+    app.location || null,
+    app.url || null,
+    portalStatus,
+    statusChanged ? 1 : 0,
+    prevStatus,
+    app.appliedText || null,
+    app.extraInfo || null,
+    isActive,
+    linkedJobId || null,
+    statusChanged ? 1 : 0,
+    existing.id,
+  );
+
+  const updated = db.prepare('SELECT * FROM applications WHERE id = ?').get(existing.id);
+  return {
+    isNew: false,
+    statusChanged,
+    previousStatus: prevStatus,
+    record: updated,
+  };
+}
+
+export function listApplications({ activeOnly = false, limit = 40 } = {}) {
+  const db = getDb();
+  const where = activeOnly ? 'WHERE is_active = 1' : '';
+  return db
+    .prepare(`
+      SELECT * FROM applications
+      ${where}
+      ORDER BY is_active DESC, updated_at DESC, id DESC
+      LIMIT ?
+    `)
+    .all(Number(limit));
+}
+
+export function countApplications() {
+  const db = getDb();
+  const total = db.prepare('SELECT COUNT(*) AS n FROM applications').get()?.n || 0;
+  const active = db.prepare('SELECT COUNT(*) AS n FROM applications WHERE is_active = 1').get()?.n || 0;
+  return { total: Number(total), active: Number(active) };
+}
+
+export function getApplicationById(id) {
+  const db = getDb();
+  return db.prepare('SELECT * FROM applications WHERE id = ?').get(Number(id)) || null;
+}
+
+const CLOSED_APP_WORDS = ['vencid', 'finaliz', 'cerrad', 'descart', 'rechaz', 'cancel'];
+
+export function updateManualApplicationStatus(id, newStatus) {
+  const db = getDb();
+  const existing = getApplicationById(id);
+  if (!existing) return null;
+  const cleanStatus = String(newStatus || '').trim();
+  if (!cleanStatus) return existing;
+  const lower = normAppText(cleanStatus);
+  const isActive = CLOSED_APP_WORDS.some((w) => lower.includes(w)) ? 0 : 1;
+
+  db.prepare(`
+    UPDATE applications
+    SET previous_status = portal_status,
+        portal_status = ?,
+        is_active = ?,
+        last_checked_at = CURRENT_TIMESTAMP,
+        updated_at = CURRENT_TIMESTAMP
+    WHERE id = ?
+  `).run(cleanStatus, isActive, existing.id);
+
+  return getApplicationById(existing.id);
 }

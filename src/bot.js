@@ -1,22 +1,29 @@
 import { config } from './config.js';
 import {
+  countApplications,
   getDb,
   getJobById,
   getKv,
   getLastRunAt,
   getPendingJobs,
   getStats,
+  listApplications,
   recordRun,
   setKv,
   updateJobStatus,
+  updateManualApplicationStatus,
+  upsertApplication,
 } from './db.js';
 import { runSearch } from './scrapers/index.js';
 import { applyToJob } from './applier.js';
+import { syncApplications } from './tracker.js';
 import {
   answerCallbackQuery,
   buildJobKeyboard,
   editMessageText,
   escapeHtml,
+  formatApplicationDeltaAlert,
+  formatApplicationsReport,
   formatJobCard,
   getUpdates,
   sendMessage,
@@ -33,8 +40,34 @@ if (!config.telegramBotToken) {
 getDb();
 
 let isSearching = false;
+let isSyncingApps = false;
 let isShuttingDown = false;
 const activeApplies = new Set();
+
+async function runApplicationSync({ notifyAlways = false, targetChatId = config.telegramChatId } = {}) {
+  if (isSyncingApps) {
+    if (notifyAlways && targetChatId) {
+      await sendMessage(targetChatId, '⏳ Ya estoy revisando tus postulaciones. Espera unos segundos.');
+    }
+    return null;
+  }
+
+  isSyncingApps = true;
+  try {
+    const syncSummary = await syncApplications({ includeHeadful: notifyAlways || config.enableComputrabajo });
+    if (targetChatId && !notifyAlways) {
+      if (syncSummary.newApps.length > 0 || syncSummary.changes.length > 0) {
+        await sendMessage(
+          targetChatId,
+          formatApplicationDeltaAlert(syncSummary.newApps, syncSummary.changes),
+        ).catch((err) => console.error('Error enviando alerta de postulaciones:', err.message));
+      }
+    }
+    return syncSummary;
+  } finally {
+    isSyncingApps = false;
+  }
+}
 
 function isAuthorizedChat(chatId) {
   if (!config.telegramChatId) return false;
@@ -115,6 +148,12 @@ async function executeSearch(reason = 'programada', targetChatId = config.telegr
     console.log(
       `[${new Date().toISOString()}] Búsqueda finalizada: escaneadas=${result.totalScanned}, nuevas=${result.newJobs.length}, notificadas=${notified}`,
     );
+
+    if (reason === 'automática' && targetChatId) {
+      await runApplicationSync({ notifyAlways: false, targetChatId }).catch((err) =>
+        console.error('Error en sync automático de postulaciones:', err.message),
+      );
+    }
   } catch (err) {
     console.error('Error en executeSearch:', err.message);
     if (targetChatId && reason === 'manual') {
@@ -163,7 +202,10 @@ async function handleCommand(message) {
       chatId,
       [
         '🤖 <b>Job Hunter Bot — Comandos</b>',
-        '• /buscar — Buscar ofertas ahora en Computrabajo, ElEmpleo, Magneto, MiTrabajo.co, SPE/Comfenalco e Indeed',
+        '• /buscar — Buscar ofertas ahora en los 8 portales',
+        '• /postulaciones — Ver estado en tiempo real de tus postulaciones (automáticas y manuales)',
+        '• /aplicada <i>Cargo | Empresa | Portal</i> — Registrar una postulación externa (FullStack, YC, etc.)',
+        '• /proceso <i>ID Estado</i> — Actualizar manualmente el estado de una postulación',
         '• /pendientes — Mostrar ofertas guardadas pendientes de decisión',
         '• /indeed — Abrir búsquedas rápidas de Indeed Cartagena (< 24h y 3 días)',
         '• /sena — Accesos directos a SENA APE, SPE y Comfenalco Bolívar',
@@ -171,7 +213,7 @@ async function handleCommand(message) {
         '• /filtros — Ver criterios activos de búsqueda',
         '• /id — Mostrar tu Chat ID',
         '',
-        'Cada oferta nueva incluye botones para <b>Postular</b> o <b>Descartar</b>.',
+        'Cada oferta nueva incluye <b>Postular</b>, <b>Descartar</b> y <b>Ya postulé</b>.',
       ].join('\n'),
     );
     return;
@@ -207,6 +249,7 @@ async function handleCommand(message) {
 
   if (cmd === '/estado') {
     const stats = getStats();
+    const appStats = countApplications();
     const lastRun = stats.lastRun;
     const statusLines = Object.entries(stats.byStatus).map(
       ([k, v]) => `  - ${escapeHtml(k)}: <b>${v}</b>`,
@@ -215,12 +258,84 @@ async function handleCommand(message) {
       chatId,
       [
         '📈 <b>Estado del bot</b>',
+        `• Postulaciones en seguimiento: <b>${appStats.active}</b> activas (${appStats.total} totales — usa /postulaciones)`,
         `• Total ofertas en base local: <b>${stats.total}</b>`,
         ...(statusLines.length ? statusLines : ['  - Sin registros aún']),
         lastRun
           ? `• Última corrida: <code>${escapeHtml(lastRun.finished_at || lastRun.started_at)}</code> (escaneadas: ${lastRun.total_scanned}, nuevas: ${lastRun.new_saved})`
           : '• Última corrida: aún no ejecutada',
       ].join('\n'),
+    );
+    return;
+  }
+
+  if (cmd === '/postulaciones' || cmd === '/aplicaciones' || cmd === '/procesos') {
+    const arg = text.slice(cmd.length).trim().toLowerCase();
+    const quickOnly = arg === 'rapido' || arg === 'cache';
+    let syncSummary = null;
+    if (!quickOnly) {
+      await sendMessage(chatId, '🔄 Consultando tus postulaciones en Computrabajo, Get on Board, ElEmpleo, MiTrabajo y Magneto...');
+      syncSummary = await runApplicationSync({ notifyAlways: true, targetChatId: chatId }).catch((err) => {
+        return { totalSynced: 0, newApps: [], changes: [], warnings: [`Error al sincronizar: ${err.message}`] };
+      });
+    }
+    const apps = listApplications({ limit: 40 });
+    await sendMessage(chatId, formatApplicationsReport(apps, syncSummary));
+    return;
+  }
+
+  if (cmd === '/aplicada') {
+    const rawArgs = text.slice(cmd.length).trim();
+    const parts = rawArgs
+      .split('|')
+      .map((s) => s.trim())
+      .filter(Boolean);
+    if (parts.length < 2) {
+      await sendMessage(
+        chatId,
+        '📝 Uso: <code>/aplicada Cargo | Empresa | Portal o URL</code>\nEjemplo:\n<code>/aplicada Junior Forward Deployed AI Engineer | FullStack Labs | talent.fullstack.com</code>',
+      );
+      return;
+    }
+    const [title, company, portalOrUrl = 'externo'] = parts;
+    const isUrl = /^https?:\/\//i.test(portalOrUrl);
+    const externalId = `manual-${Date.now()}`;
+    const res = upsertApplication({
+      portal: isUrl ? 'externo' : portalOrUrl.toLowerCase().slice(0, 32),
+      externalId,
+      title,
+      company,
+      url: isUrl ? portalOrUrl : '',
+      source: 'manual_cmd',
+      portalStatus: 'Enviada (manual)',
+      appliedText: 'Hoy',
+      isActive: true,
+    });
+    await sendMessage(
+      chatId,
+      `✅ Registrada en seguimiento como <code>#${res.record?.id}</code>: <b>${escapeHtml(title)}</b> en <b>${escapeHtml(company)}</b>.\nUsa /postulaciones para verla.`,
+    );
+    return;
+  }
+
+  if (cmd === '/proceso') {
+    const rawArgs = text.slice(cmd.length).trim();
+    const match = rawArgs.match(/^#?(\d+)\s+(.+)$/);
+    if (!match) {
+      await sendMessage(
+        chatId,
+        '✏️ Uso: <code>/proceso ID Nuevo estado</code>\nEjemplos:\n<code>/proceso 5 Entrevista técnica</code>\n<code>/proceso 5 Cerrada</code>',
+      );
+      return;
+    }
+    const updated = updateManualApplicationStatus(Number.parseInt(match[1], 10), match[2]);
+    if (!updated) {
+      await sendMessage(chatId, `❌ No encontré la postulación <code>#${escapeHtml(match[1])}</code>.`);
+      return;
+    }
+    await sendMessage(
+      chatId,
+      `🔄 Postulación <code>#${updated.id}</code> (<b>${escapeHtml(updated.title)}</b>) actualizada a: <b>${escapeHtml(updated.portal_status)}</b>`,
     );
     return;
   }
@@ -339,6 +454,33 @@ async function handleCallback(callbackQuery) {
     return;
   }
 
+  if (action === 'applied') {
+    updateJobStatus(job.id, 'applied', { note: 'Marcada como postulada manualmente desde Telegram' });
+    upsertApplication({
+      portal: job.portal,
+      externalId: job.external_id,
+      title: job.title,
+      company: job.company,
+      location: job.location,
+      url: job.url,
+      source: 'manual_btn',
+      portalStatus: 'Postulado (manual)',
+      appliedText: 'Hoy',
+      isActive: true,
+      jobId: job.id,
+    });
+    await answerCallbackQuery(callbackQuery.id, '¡Registrada en tus postulaciones!').catch(() => {});
+    if (messageId) {
+      await editMessageText(
+        chatId,
+        messageId,
+        formatJobCard(job, '✅ <b>POSTULADO MANUALMENTE</b>'),
+        { reply_markup: buildJobKeyboard(job, false) },
+      ).catch(() => {});
+    }
+    return;
+  }
+
   if (action === 'apply') {
     if (job.status === 'applied') {
       await answerCallbackQuery(callbackQuery.id, 'Ya figurabas postulado a esta oferta.').catch(() => {});
@@ -365,6 +507,21 @@ async function handleCallback(callbackQuery) {
     try {
       const outcome = await applyToJob(job);
       updateJobStatus(job.id, outcome.status, { note: outcome.message });
+      if (outcome.status === 'applied' || outcome.status === 'already_applied') {
+        upsertApplication({
+          portal: job.portal,
+          externalId: job.external_id,
+          title: job.title,
+          company: job.company,
+          location: job.location,
+          url: job.url,
+          source: 'bot',
+          portalStatus: 'Postulado',
+          appliedText: 'Hoy',
+          isActive: true,
+          jobId: job.id,
+        });
+      }
 
       const banner =
         outcome.status === 'applied'
