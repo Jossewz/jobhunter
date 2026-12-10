@@ -51,26 +51,47 @@ export async function scrapeSpe() {
         const rawItems = await page.evaluate(async (queryList) => {
           const collected = [];
           const errs = [];
+          const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+          let consecutiveNetworkFails = 0;
+
+          const fetchPageWithRetry = async (url) => {
+            for (let attempt = 0; attempt < 2; attempt++) {
+              try {
+                return await fetch(url);
+              } catch (err) {
+                if (attempt === 1) throw err;
+                await pause(2000);
+              }
+            }
+          };
+
           for (const item of queryList) {
+            if (consecutiveNetworkFails >= 2) break;
             const q = typeof item === 'string' ? item : item.q;
             const maxP = typeof item === 'string' ? 2 : (item.pages || 2);
             for (let p = 1; p <= maxP; p++) {
               try {
                 const url = `/backbue/v1//vacantes/resultados?page=${p}&BUSQUEDA=${encodeURIComponent(q)}`;
-                const res = await fetch(url);
+                const res = await fetchPageWithRetry(url);
                 if (!res.ok) {
                   errs.push(`SPE HTTP ${res.status} en "${q}"`);
                   break;
                 }
+                consecutiveNetworkFails = 0;
                 const data = await res.json();
                 const list = data?.resultados || [];
                 collected.push(...list);
                 if (list.length < 10) break;
+                await pause(200);
               } catch (err) {
-                errs.push(`SPE error en "${q}": ${err.message}`);
+                consecutiveNetworkFails++;
+                if (consecutiveNetworkFails === 1) {
+                  errs.push(`SPE / Comfenalco temporalmente no disponible (${err.message}); se reintentará en el próximo escaneo.`);
+                }
                 break;
               }
             }
+            await pause(250);
           }
           return { collected, errs };
         }, queries);
