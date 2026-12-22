@@ -198,6 +198,71 @@ const cases = [
     },
     expectAccepted: true,
   },
+  {
+    name: 'Rechaza Mecanico Junior en Cartagena aunque mencione software y tecnologo',
+    job: {
+      portal: 'spe',
+      title: 'Mecanico Junior',
+      location: 'CARTAGENA DE INDIAS, BOLÍVAR',
+      modality: 'Presencial / por definir',
+      publishedText: 'Hace 3 horas',
+      snippet: 'Conocimiento de vehículos y software de diagnóstico, tecnologo',
+      searchScope: 'cartagena',
+    },
+    expectAccepted: false,
+  },
+  {
+    name: 'Rechaza ASESORA CORPORATIVA B2B aunque mencione excel y tecnologo',
+    job: {
+      portal: 'spe',
+      title: 'ASESORA CORPORATIVA B2B',
+      location: 'CARTAGENA DE INDIAS, BOLÍVAR',
+      modality: 'Presencial / por definir',
+      publishedText: 'Hace 3 horas',
+      snippet: 'Atención a clientes corporativos, manejo de excel, tecnologo',
+      searchScope: 'cartagena',
+    },
+    expectAccepted: false,
+  },
+  {
+    name: 'Rechaza Auxiliar Operativo con solo excel y tecnologo (sin rol ni stack concreto)',
+    job: {
+      portal: 'spe',
+      title: 'Auxiliar Operativo',
+      location: 'CARTAGENA DE INDIAS, BOLÍVAR',
+      modality: 'Presencial / por definir',
+      publishedText: 'Hace 2 horas',
+      snippet: 'Gestión de inventario en excel, tecnologo',
+      searchScope: 'cartagena',
+    },
+    expectAccepted: false,
+  },
+  {
+    name: 'Acepta Practicante Universitario en Cartagena con stack concreto (Laravel, PostgreSQL)',
+    job: {
+      portal: 'spe',
+      title: 'Practicante Universitario',
+      location: 'CARTAGENA DE INDIAS, BOLÍVAR',
+      modality: 'Presencial / por definir',
+      publishedText: 'Hace 2 horas',
+      snippet: 'Apoyo en Laravel y PostgreSQL',
+      searchScope: 'cartagena',
+    },
+    expectAccepted: true,
+  },
+  {
+    name: 'Rechaza Desarrollador / Asesor Comercial con Moto aunque diga Desarrollador',
+    job: {
+      portal: 'computrabajo',
+      title: 'Desarrollador / Asesor Comercial con Moto',
+      location: 'Cartagena de Indias, Bolívar',
+      modality: 'Presencial / por definir',
+      publishedText: 'Hace 3 horas',
+      snippet: 'Tu moto, tu zona, tus tenderos',
+      searchScope: 'cartagena',
+    },
+    expectAccepted: false,
+  },
 ];
 
 let passed = 0;

@@ -118,6 +118,9 @@ const STRICT_NOISE_TITLES = [
   'business developer',
   'desarrollador de variedades',
   'desarrolladora de variedades',
+  'asesor comercial',
+  'asesora comercial',
+  'con moto',
 ];
 
 const NOISE_KEYWORDS = [
@@ -147,6 +150,58 @@ const NOISE_KEYWORDS = [
   'hseq',
   'trade marketing',
   'comercial',
+  'asesor',
+  'asesora',
+  'b2b',
+  'ventas',
+  'atencion al cliente',
+  'servicio al cliente',
+  'mecanico',
+  'mecanica',
+  'automotriz',
+  'electricista',
+  'electromecanic',
+  'soldador',
+  'plomero',
+  'carpintero',
+  'albanil',
+  'operario',
+  'tecnico de mantenimiento',
+  'mantenimiento',
+  'refrigeracion',
+  'mensajero',
+  'domiciliario',
+  'recepcionista',
+  'secretaria',
+  'facturador',
+  'cartera',
+  'contador',
+  'contabilidad',
+  'abogado',
+  'juridic',
+  'logistica',
+  'almacenista',
+  'bodeguero',
+  'auxiliar de cocina',
+  'panadero',
+  'barista',
+  'camarero',
+  'medico',
+  'farmaceutic',
+  'regente',
+  'fisioterap',
+  'nutricionist',
+  'veterinari',
+  'disenador grafico',
+  'community manager',
+  'pauta digital',
+  'marketing',
+  'mercadeo',
+  'recursos humanos',
+  'talento humano',
+  'nomina',
+  'compras',
+  'tesoreria',
 ];
 
 const STRONG_OVERRIDE_KEYWORDS = [
@@ -251,6 +306,8 @@ const STACK_KEYWORDS = [
   'web',
   'software',
 ];
+
+const GENERIC_STACK_KEYWORDS = new Set(['excel', 'web', 'software', 'api']);
 
 const JUNIOR_KEYWORDS = [
   'junior',
@@ -497,15 +554,30 @@ export function evaluateJob(job, minScore = config.minMatchScore) {
   }
 
   let stackPoints = 0;
+  let concreteStackHit = false;
   for (const kw of STACK_KEYWORDS) {
     if (hasKeyword(titleAndSnippet, kw)) {
       matchedKeywords.push(kw);
+      if (!GENERIC_STACK_KEYWORDS.has(kw)) {
+        concreteStackHit = true;
+      }
       if (stackPoints < 60) {
         stackPoints += 15;
       }
     }
   }
   score += stackPoints;
+
+  if (!roleHit && !concreteStackHit) {
+    return {
+      accepted: false,
+      score: 0,
+      matchedKeywords: [...new Set(matchedKeywords)],
+      ageHours,
+      applicantsCount,
+      rejectReason: 'Sin rol ni stack técnico concreto',
+    };
+  }
 
   let juniorHit = false;
   for (const kw of JUNIOR_KEYWORDS) {

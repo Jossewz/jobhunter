@@ -137,6 +137,11 @@ export async function runSearch({ dryRun = false } = {}) {
       rejectedReasons[reason] = (rejectedReasons[reason] || 0) + 1;
       return false;
     }
+    if (m.score < config.minMatchScore) {
+      const reason = `Puntaje bajo tras ajuste de experiencia (${m.score} < ${config.minMatchScore})`;
+      rejectedReasons[reason] = (rejectedReasons[reason] || 0) + 1;
+      return false;
+    }
     return true;
   });
 
