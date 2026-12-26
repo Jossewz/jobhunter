@@ -75,13 +75,17 @@ npm run test-search
   - Argumentos: `--no-warnings --dns-result-order=ipv4first --no-network-family-autoselection src\bot.js`
   - Iniciar en: carpeta donde clonaste el proyecto.
   - *(Alternativa con PM2: `pm2 start src\bot.js --name job-hunter-bot --node-args="--no-warnings --dns-result-order=ipv4first --no-network-family-autoselection"`).*
-- **Linux — `systemd --user`:**
-  - Ajusta las rutas de tu carpeta en `systemd/job-hunter-bot.service` y `scripts/install-service.sh`, luego ejecuta:
+- **Linux — `systemd --user` (servicio bajo demanda):**
+  - Ajusta las rutas de tu carpeta en `systemd/job-hunter-bot.service`, `systemd/job-hunter-search.service` y `scripts/install-service.sh`, luego ejecuta:
     ```bash
     chmod +x scripts/install-service.sh
     ./scripts/install-service.sh
     ```
-  - Logs: `journalctl --user -u job-hunter-bot -f` · Estado: `systemctl --user status job-hunter-bot`.
+  - **Cómo funciona:** `job-hunter-bot.timer` lanza `src/bot.js --once` cada **3 minutos**. Si no hay mensajes nuevos en Telegram, termina en 1–2 segundos (0 procesos fijos en memoria). Si llega un comando o botón, lo atiende y mantiene la sesión abierta hasta **10 minutos** de inactividad antes de cerrarse.
+  - **Latencia:** al enviar `/buscar` (u otro comando), el bot tarda hasta 3 min en despertar.
+  - **Tiempo de sesión configurable:** define `BOT_IDLE_MINUTES` en el unit de systemd (o en `.env` si se exporta al entorno) para ajustar los minutos de espera antes de cerrarse.
+  - **Modo permanente opcional:** ejecuta `node src/bot.js` (sin `--once`) si alguna vez prefieres dejarlo escuchando de forma continua.
+  - Logs: `journalctl --user -u job-hunter-bot -f` · Timers: `systemctl --user list-timers | grep job-hunter`.
 
 ---
 

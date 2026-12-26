@@ -1,0 +1,12 @@
+[Unit]
+Description=Ejecuta la busqueda de ofertas cada 8 horas
+
+[Timer]
+# Cada 8 horas en horario fijo: 00:00, 08:00 y 16:00
+OnCalendar=*-*-* 00,08,16:00:00
+# Si el equipo estaba apagado a esa hora, se ejecuta al volver
+Persistent=true
+RandomizedDelaySec=5min
+
+[Install]
+WantedBy=timers.target

@@ -31,6 +31,8 @@ import {
 } from './telegram.js';
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+const ONCE_MODE = process.argv.includes('--once');
+const IDLE_MS = Math.max(1, Number(process.env.BOT_IDLE_MINUTES || 10)) * 60000;
 
 if (!config.telegramBotToken) {
   console.error('❌ Falta TELEGRAM_BOT_TOKEN en .env. Consulta README.md para configurarlo.');
@@ -562,24 +564,58 @@ async function pollLoop() {
   let offset = getKv('telegram_update_offset');
   let parsedOffset = offset !== null ? Number.parseInt(offset, 10) : null;
   let backoffMs = 3000;
+  let lastActivity = Date.now();
+  let schedulerTimer = null;
 
-  console.log('🤖 Job Hunter Bot iniciado. Esperando mensajes de Telegram...');
-  if (!config.telegramChatId) {
-    console.log('ℹ️ TELEGRAM_CHAT_ID vacío: envía /start a tu bot en Telegram para obtener tu ID.');
+  if (ONCE_MODE) {
+    console.log('🔎 Revisando mensajes pendientes de Telegram (--once)...');
+    let initialUpdates;
+    try {
+      initialUpdates = await getUpdates(parsedOffset, 0);
+    } catch (err) {
+      console.error('Error en revisión inicial de Telegram:', err.message);
+      process.exit(1);
+    }
+
+    if (!initialUpdates.length) {
+      console.log('📭 Sin mensajes pendientes. Saliendo.');
+      process.exit(0);
+    }
+
+    console.log(`🔔 Comando recibido: sesión activa hasta ${IDLE_MS / 60000} min sin actividad.`);
+    for (const update of initialUpdates) {
+      parsedOffset = update.update_id + 1;
+      setKv('telegram_update_offset', String(parsedOffset));
+
+      if (update.message?.text) {
+        await handleCommand(update.message);
+      } else if (update.callback_query) {
+        await handleCallback(update.callback_query);
+      }
+      lastActivity = Date.now();
+    }
+  } else {
+    console.log('🤖 Job Hunter Bot iniciado. Esperando mensajes de Telegram...');
+    if (!config.telegramChatId) {
+      console.log('ℹ️ TELEGRAM_CHAT_ID vacío: envía /start a tu bot en Telegram para obtener tu ID.');
+    }
+
+    // Trigger initial check shortly after boot so missed >4h runs execute promptly
+    setTimeout(() => {
+      checkScheduledSearch().catch((err) => console.error('Error en scheduler:', err.message));
+    }, 5000);
+
+    schedulerTimer = setInterval(() => {
+      checkScheduledSearch().catch((err) => console.error('Error en scheduler:', err.message));
+    }, 120000);
   }
-
-  // Trigger initial check shortly after boot so missed >4h runs execute promptly
-  setTimeout(() => {
-    checkScheduledSearch().catch((err) => console.error('Error en scheduler:', err.message));
-  }, 5000);
-
-  const schedulerTimer = setInterval(() => {
-    checkScheduledSearch().catch((err) => console.error('Error en scheduler:', err.message));
-  }, 120000);
 
   while (!isShuttingDown) {
     try {
-      const updates = await getUpdates(parsedOffset, 25);
+      const remainingSec = ONCE_MODE
+        ? Math.max(1, Math.min(25, Math.ceil((IDLE_MS - (Date.now() - lastActivity)) / 1000)))
+        : 25;
+      const updates = await getUpdates(parsedOffset, remainingSec);
       backoffMs = 3000;
 
       for (const update of updates) {
@@ -591,6 +627,18 @@ async function pollLoop() {
         } else if (update.callback_query) {
           await handleCallback(update.callback_query);
         }
+        lastActivity = Date.now();
+      }
+
+      if (
+        ONCE_MODE &&
+        Date.now() - lastActivity >= IDLE_MS &&
+        !isSearching &&
+        !isSyncingApps &&
+        activeApplies.size === 0
+      ) {
+        console.log('💤 Sin actividad, cerrando bot.');
+        break;
       }
     } catch (err) {
       if (isShuttingDown) break;
@@ -600,7 +648,10 @@ async function pollLoop() {
     }
   }
 
-  clearInterval(schedulerTimer);
+  if (schedulerTimer) clearInterval(schedulerTimer);
+  if (ONCE_MODE) {
+    process.exit(0);
+  }
 }
 
 process.on('SIGINT', () => {

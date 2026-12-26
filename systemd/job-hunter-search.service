@@ -1,0 +1,13 @@
+[Unit]
+Description=Job Hunter - busqueda programada de ofertas
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+WorkingDirectory=/home/jossewz/Proyectos/job-hunter-bot
+Environment="NODE_OPTIONS=--dns-result-order=ipv4first --no-network-family-autoselection"
+ExecStart=/usr/bin/node --no-warnings /home/jossewz/Proyectos/job-hunter-bot/src/cli-search.js
+PassEnvironment=DISPLAY WAYLAND_DISPLAY XDG_RUNTIME_DIR DBUS_SESSION_BUS_ADDRESS GNOME_KEYRING_CONTROL
+# Una busqueda completa puede tardar varios minutos; el default de systemd son 90s.
+TimeoutStartSec=30min

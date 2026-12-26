@@ -1,0 +1,11 @@
+[Unit]
+Description=Revisa comandos de Telegram de Job Hunter cada 3 minutos
+
+[Timer]
+OnBootSec=1min
+OnCalendar=*:0/3
+AccuracySec=15s
+Unit=job-hunter-bot.service
+
+[Install]
+WantedBy=timers.target
